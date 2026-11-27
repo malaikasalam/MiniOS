@@ -1,203 +1,452 @@
 
 class Scheduler:
+
     def __init__(self, processes):
         self.processes = processes
-        self.gantt_chart = []
-        self.cpu_busy_time = 0
-        self.total_time = 0
+        self.reset_processes()
 
     def reset_processes(self):
-        # Restore every process to its original state before scheduling.
+        # Reset all processes before running an algorithm.
         for process in self.processes:
+            process.state = "NEW"
             process.remaining = process.burst
-            process.update_state("NEW")
             process.first_run_time = None
             process.finish_time = None
 
-        self.gantt_chart = []
+        self.gantt = []
+        self.context_switches = 0
+        self.current_time = 0
         self.cpu_busy_time = 0
-        self.total_time = 0
+        self.metrics = {}
+
+    def append_gantt(self, pid, start, end):
+        # Join consecutive time units of the same process.
+        if self.gantt:
+            last_pid, last_start, last_end = self.gantt[-1]
+
+            if last_pid == pid and last_end == start:
+                self.gantt[-1] = (pid, last_start, end)
+                return
+
+        self.gantt.append((pid, start, end))
+
+    # --------------------------------------------------
+    # FCFS, SJF AND PRIORITY SCHEDULING
+    # --------------------------------------------------
+
+    def simulate_non_preemptive(self, algorithm):
+        # Lecture concept: Non-preemptive CPU scheduling.
+        self.reset_processes()
+
+        ready_queue = []
+        completed = 0
+        total_processes = len(self.processes)
+        last_process_pid = None
+
+        while completed < total_processes:
+
+            # Add newly arrived processes to the READY queue.
+            for process in self.processes:
+                if process.state == "NEW" and process.arrival <= self.current_time:
+                    process.state = "READY"
+                    ready_queue.append(process)
+
+            # If no process is ready, CPU stays idle.
+            if not ready_queue:
+                self.append_gantt(
+                    None, self.current_time, self.current_time + 1
+                )
+                self.current_time += 1
+                last_process_pid = None
+                continue
+
+            # Select a process according to the algorithm.
+            if algorithm == "fcfs":
+                selected = min(
+                    ready_queue,
+                    key=lambda p: (p.arrival, p.pid)
+                )
+
+            elif algorithm == "sjf":
+                selected = min(
+                    ready_queue,
+                    key=lambda p: (p.burst, p.arrival, p.pid)
+                )
+
+            elif algorithm == "priority":
+                selected = min(
+                    ready_queue,
+                    key=lambda p: (p.priority, p.arrival, p.pid)
+                )
+
+            ready_queue.remove(selected)
+
+            # Count a context switch when CPU changes processes.
+            if last_process_pid is not None and last_process_pid != selected.pid:
+                self.context_switches += 1
+
+            selected.state = "RUNNING"
+
+            # Save the first time this process gets the CPU.
+            if selected.first_run_time is None:
+                selected.first_run_time = self.current_time
+
+            # Non-preemptive: run until the process finishes.
+            while selected.remaining > 0:
+                start = self.current_time
+
+                self.current_time += 1
+                selected.remaining -= 1
+                self.cpu_busy_time += 1
+
+                self.append_gantt(
+                    selected.pid, start, self.current_time
+                )
+
+                # Add new arrivals while the process is running.
+                for process in self.processes:
+                    if process.state == "NEW" and process.arrival <= self.current_time:
+                        process.state = "READY"
+                        ready_queue.append(process)
+
+            selected.finish_time = self.current_time
+            selected.state = "TERMINATED"
+
+            completed += 1
+            last_process_pid = selected.pid
+
+        self.calculate_metrics()
 
     def fcfs(self):
-        # FCFS executes processes in arrival order.
-        # PID breaks ties when arrival times are equal.
-
-        self.reset_processes()
-        current_time = 0
-
-        ordered_processes = sorted(
-            self.processes,
-            key=lambda p: (p.arrival, p.pid)
-        )
-
-        for process in ordered_processes:
-
-            # Record CPU idle time if no process has arrived.
-            if current_time < process.arrival:
-                self.gantt_chart.append(
-                    ("IDLE", current_time, process.arrival)
-                )
-                current_time = process.arrival
-
-            process.update_state("RUNNING")
-
-            # Record the first time this process gets CPU.
-            if process.first_run_time is None:
-                process.first_run_time = current_time
-
-            start_time = current_time
-            run_time = process.remaining
-
-            current_time += run_time
-            self.cpu_busy_time += run_time
-
-            process.remaining = 0
-            process.finish_time = current_time
-            process.update_state("TERMINATED")
-
-            self.gantt_chart.append(
-                (process.pid, start_time, current_time)
-            )
-
-        self.total_time = current_time
-
-        return self.gantt_chart
+        # Lecture concept: First Come First Serve.
+        self.simulate_non_preemptive("fcfs")
 
     def sjf(self):
-        # SJF selects the shortest available process.
-        # It is non-preemptive, so a selected process runs to completion.
+        # Lecture concept: Shortest Job First.
+        self.simulate_non_preemptive("sjf")
+
+    def priority_scheduling(self):
+        # Lecture concept: Non-preemptive Priority Scheduling.
+        self.simulate_non_preemptive("priority")
+
+    def priority(self):
+        # Short name for Priority Scheduling.
+        self.priority_scheduling()
+
+    # --------------------------------------------------
+    # SRTF SCHEDULING
+    # --------------------------------------------------
+
+    def srtf(self):
+        # Lecture concept: Preemptive Shortest Remaining Time First.
+        self.reset_processes()
+
+        completed = 0
+        total_processes = len(self.processes)
+        last_process_pid = None
+
+        while completed < total_processes:
+
+            # Find processes that have arrived and are unfinished.
+            available = []
+
+            for process in self.processes:
+                if process.arrival <= self.current_time and process.remaining > 0:
+                    available.append(process)
+
+            # If no process is available, CPU stays idle.
+            if not available:
+                self.append_gantt(
+                    None, self.current_time, self.current_time + 1
+                )
+                self.current_time += 1
+                last_process_pid = None
+                continue
+
+            # Select the process with the shortest remaining time.
+            selected = min(
+                available,
+                key=lambda p: (p.remaining, p.arrival, p.pid)
+            )
+
+            # Count a context switch if CPU changes processes.
+            if last_process_pid is not None and last_process_pid != selected.pid:
+                self.context_switches += 1
+
+            selected.state = "RUNNING"
+
+            # Save the first time this process gets the CPU.
+            if selected.first_run_time is None:
+                selected.first_run_time = self.current_time
+
+            # SRTF is preemptive, so run for one time unit.
+            start = self.current_time
+
+            self.current_time += 1
+            selected.remaining -= 1
+            self.cpu_busy_time += 1
+
+            self.append_gantt(
+                selected.pid, start, self.current_time
+            )
+
+            # Check whether the process has finished.
+            if selected.remaining == 0:
+                selected.finish_time = self.current_time
+                selected.state = "TERMINATED"
+                completed += 1
+            else:
+                selected.state = "READY"
+
+            last_process_pid = selected.pid
+
+        self.calculate_metrics()
+
+    # --------------------------------------------------
+    # ROUND ROBIN SCHEDULING
+    # --------------------------------------------------
+
+    def round_robin(self, quantum):
+        # Lecture concept: Round Robin CPU scheduling.
+        if quantum <= 0:
+            raise ValueError("Time quantum must be greater than zero.")
 
         self.reset_processes()
-        current_time = 0
-        pending = list(self.processes)
 
-        while pending:
+        ready_queue = []
+        completed = 0
+        total_processes = len(self.processes)
+        last_process_pid = None
 
-            # Find processes that have already arrived.
-            ready = [
-                p for p in pending
-                if p.arrival <= current_time
-            ]
+        while completed < total_processes:
 
-            # If no process is available, move to the next arrival.
-            if not ready:
-                next_arrival = min(
-                    p.arrival for p in pending
+            # Add newly arrived processes to the READY queue.
+            for process in self.processes:
+                if process.state == "NEW" and process.arrival <= self.current_time:
+                    process.state = "READY"
+                    ready_queue.append(process)
+
+            # If no process is ready, CPU stays idle.
+            if not ready_queue:
+                self.append_gantt(
+                    None, self.current_time, self.current_time + 1
                 )
-
-                self.gantt_chart.append(
-                    ("IDLE", current_time, next_arrival)
-                )
-
-                current_time = next_arrival
+                self.current_time += 1
+                last_process_pid = None
                 continue
 
-            # Select shortest burst, then earlier arrival, then lower PID.
-            process = min(
-                ready,
-                key=lambda p: (p.burst, p.arrival, p.pid)
-            )
+            # Select the first process from the queue.
+            selected = ready_queue.pop(0)
 
-            process.update_state("RUNNING")
+            if last_process_pid is not None and last_process_pid != selected.pid:
+                self.context_switches += 1
 
-            # Record the first time this process gets CPU.
-            if process.first_run_time is None:
-                process.first_run_time = current_time
+            selected.state = "RUNNING"
 
-            start_time = current_time
-            run_time = process.remaining
+            # Save the first time this process gets the CPU.
+            if selected.first_run_time is None:
+                selected.first_run_time = self.current_time
 
-            current_time += run_time
-            self.cpu_busy_time += run_time
+            time_used = 0
 
-            process.remaining = 0
-            process.finish_time = current_time
-            process.update_state("TERMINATED")
+            # Run until quantum ends or process finishes.
+            while time_used < quantum and selected.remaining > 0:
+                start = self.current_time
 
-            self.gantt_chart.append(
-                (process.pid, start_time, current_time)
-            )
+                self.current_time += 1
+                selected.remaining -= 1
+                self.cpu_busy_time += 1
+                time_used += 1
 
-            pending.remove(process)
+                self.append_gantt(
+                    selected.pid, start, self.current_time
+                )
 
-        self.total_time = current_time
+                # Add new arrivals to the end of the queue.
+                for process in self.processes:
+                    if process.state == "NEW" and process.arrival <= self.current_time:
+                        process.state = "READY"
+                        ready_queue.append(process)
 
-        return self.gantt_chart
+            # If process finishes, mark it TERMINATED.
+            if selected.remaining == 0:
+                selected.finish_time = self.current_time
+                selected.state = "TERMINATED"
+                completed += 1
+
+            else:
+                # If unfinished, put it at the back of the queue.
+                selected.state = "READY"
+                ready_queue.append(selected)
+
+            last_process_pid = selected.pid
+
+        self.calculate_metrics()
+
+    # --------------------------------------------------
+    # PROCESS METRICS
+    # --------------------------------------------------
 
     def calculate_metrics(self):
-        # Calculate CT, TAT, WT and RT for completed processes.
-
-        metrics = []
+        # Calculate CT, TAT, WT and RT for every process.
+        self.metrics = {}
 
         for process in self.processes:
-
-            # Skip processes that have not completed execution.
-            if process.finish_time is None:
-                continue
-
             completion_time = process.finish_time
+
             turnaround_time = completion_time - process.arrival
             waiting_time = turnaround_time - process.burst
+            response_time = process.first_run_time - process.arrival
 
-            response_time = (
-                process.first_run_time - process.arrival
-            )
-
-            metrics.append({
-                "PID": process.pid,
+            self.metrics[process.pid] = {
                 "CT": completion_time,
                 "TAT": turnaround_time,
                 "WT": waiting_time,
                 "RT": response_time
-            })
-
-        return metrics
+            }
 
     def calculate_averages(self):
-        # Calculate average turnaround, waiting and response times.
-
-        metrics = self.calculate_metrics()
-        total = len(metrics)
+        # Calculate average waiting, turnaround and response times.
+        total = len(self.processes)
 
         if total == 0:
-            return {}
+            return 0, 0, 0
 
-        return {
-            "Average TAT": sum(
-                m["TAT"] for m in metrics
-            ) / total,
+        total_wt = 0
+        total_tat = 0
+        total_rt = 0
 
-            "Average WT": sum(
-                m["WT"] for m in metrics
-            ) / total,
+        for process in self.processes:
+            result = self.metrics[process.pid]
 
-            "Average RT": sum(
-                m["RT"] for m in metrics
-            ) / total
-        }
+            total_wt += result["WT"]
+            total_tat += result["TAT"]
+            total_rt += result["RT"]
+
+        avg_wt = total_wt / total
+        avg_tat = total_tat / total
+        avg_rt = total_rt / total
+
+        return avg_wt, avg_tat, avg_rt
 
     def calculate_cpu_utilization(self):
-        # Calculate the percentage of elapsed time spent executing.
-
-        if self.total_time == 0:
+        # Calculate percentage of time CPU was busy.
+        if self.current_time == 0:
             return 0
 
-        return (
-            self.cpu_busy_time / self.total_time
-        ) * 100
+        return (self.cpu_busy_time / self.current_time) * 100
 
     def calculate_throughput(self):
-        # Calculate completed processes per unit of elapsed time.
-
-        if self.total_time == 0:
+        # Calculate completed processes per time unit.
+        if self.current_time == 0:
             return 0
 
-        completed_processes = len(
-            [
-                p for p in self.processes
-                if p.finish_time is not None
-            ]
+        return len(self.processes) / self.current_time
+
+    # --------------------------------------------------
+    # VISUAL GANTT CHART
+    # --------------------------------------------------
+
+    def print_gantt_chart(self):
+        # Display each execution segment in a box.
+        widths = []
+
+        for pid, start, end in self.gantt:
+
+            if pid is None:
+                name = "IDLE"
+            else:
+                name = next(
+                    p.name for p in self.processes if p.pid == pid
+                )
+
+            time_text = str(start) + " - " + str(end)
+
+            width = max(
+                9,
+                len(name) + 2,
+                len(time_text) + 2
+            )
+
+            widths.append(width)
+
+        # Print top border.
+        print("+" + "+".join("-" * width for width in widths) + "+")
+
+        # Print process names.
+        print("|" + "|".join(
+            (
+                "IDLE" if pid is None else
+                next(p.name for p in self.processes if p.pid == pid)
+            ).center(widths[i])
+            for i, (pid, start, end) in enumerate(self.gantt)
+        ) + "|")
+
+        # Print start and end times.
+        print("|" + "|".join(
+            (str(start) + " - " + str(end)).center(widths[i])
+            for i, (pid, start, end) in enumerate(self.gantt)
+        ) + "|")
+
+        # Print bottom border.
+        print("+" + "+".join("-" * width for width in widths) + "+")
+
+    # --------------------------------------------------
+    # FINAL REPORT
+    # --------------------------------------------------
+
+    def print_report(self, algorithm):
+        # Display the scheduling results.
+        print("\n==========", algorithm, "==========")
+
+        # Print the required Gantt chart format.
+        print("\nGANTT:", end=" ")
+
+        for pid, start, end in self.gantt:
+
+            if pid is None:
+                label = "IDLE"
+            else:
+                label = next(
+                    p.name for p in self.processes if p.pid == pid
+                )
+
+            print(f"[{start}-{label}-{end}]", end=" ")
+
+        print("\n")
+
+        # Print the visual Gantt chart.
+        print("GANTT VISUAL:")
+        self.print_gantt_chart()
+
+        print()
+
+        # Print individual process metrics.
+        print(
+            f"{'PID':<8}{'CT':<8}{'TAT':<8}"
+            f"{'WT':<8}{'RT':<8}"
         )
 
-        return completed_processes / self.total_time
+        for process in self.processes:
+            result = self.metrics[process.pid]
+
+            print(
+                f"{process.name:<8}"
+                f"{result['CT']:<8}"
+                f"{result['TAT']:<8}"
+                f"{result['WT']:<8}"
+                f"{result['RT']:<8}"
+            )
+
+        # Calculate average and CPU metrics.
+        avg_wt, avg_tat, avg_rt = self.calculate_averages()
+        cpu_util = self.calculate_cpu_utilization()
+        throughput = self.calculate_throughput()
+
+        print(f"\nAVG_WT={avg_wt:.2f}")
+        print(f"AVG_TAT={avg_tat:.2f}")
+        print(f"AVG_RT={avg_rt:.2f}")
+        print(f"CPU_UTIL={cpu_util:.2f}%")
+        print(f"THROUGHPUT={throughput:.2f}")
+        print(f"SWITCHES={self.context_switches}")
 

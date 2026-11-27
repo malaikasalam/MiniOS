@@ -1,0 +1,264 @@
+
+import csv
+
+from minios.pcb import PCB
+from minios.scheduler import Scheduler
+
+
+class MiniOSShell:
+
+    def __init__(self):
+        self.processes = []
+        self.running = True
+
+    # Lecture concept: Command-line interface and process management.
+    def run(self):
+        print("\n================================")
+        print("       Welcome to MiniOS")
+        print("================================")
+        print("Type 'help' to see available commands.\n")
+
+        while self.running:
+            try:
+                command = input("minios> ").strip()
+
+                if command:
+                    self.execute(command)
+
+            except KeyboardInterrupt:
+                print("\nUse 'exit' to close MiniOS.")
+
+    # Lecture concept: Command interpretation in an operating system shell.
+    def execute(self, command):
+        parts = command.split()
+        action = parts[0].lower()
+
+        try:
+            if action == "help":
+                self.show_help()
+
+            elif action == "spawn":
+                self.spawn_process(parts)
+
+            elif action == "ps":
+                self.show_processes()
+
+            elif action == "load":
+                self.load_processes(parts)
+
+            elif action == "kill":
+                self.kill_process(parts)
+
+            elif action == "sched":
+                self.run_scheduler(parts)
+
+            elif action == "reset":
+                self.reset_processes()
+
+            elif action == "exit":
+                self.running = False
+                print("MiniOS closed.")
+
+            else:
+                print(f"ERR 404: Unknown command '{action}'.")
+
+        except ValueError as error:
+            print(f"ERR 400: {error}")
+
+        except FileNotFoundError:
+            print("ERR 404: File not found.")
+
+        except Exception as error:
+            print(f"ERR 500: {error}")
+
+    # Lecture concept: Shell help and command documentation.
+    def show_help(self):
+        print("""
+Available MiniOS Commands:
+
+help                         Show available commands
+spawn <name> <arrival> <burst> <priority>
+                             Create a process
+ps                           Display process table
+load <file.csv>              Load processes from CSV
+kill <pid>                   Remove a process
+sched fcfs                   Run FCFS scheduling
+sched sjf                    Run SJF scheduling
+sched srtf                   Run SRTF scheduling
+sched priority               Run Priority scheduling
+sched rr <quantum>           Run Round Robin scheduling
+reset                        Reset process information
+exit                         Close MiniOS
+""")
+
+    # Lecture concept: Process creation using a Process Control Block.
+    def spawn_process(self, parts):
+        if len(parts) != 5:
+            raise ValueError(
+                "Usage: spawn <name> <arrival> <burst> <priority>"
+            )
+
+        name = parts[1]
+        arrival = int(parts[2])
+        burst = int(parts[3])
+        priority = int(parts[4])
+
+        if arrival < 0 or burst <= 0:
+            raise ValueError(
+                "Arrival must be non-negative and burst must be positive."
+            )
+
+        pid = max(
+            (process.pid for process in self.processes),
+            default=0
+        ) + 1
+
+        process = PCB(pid, name, arrival, burst, priority)
+        self.processes.append(process)
+
+        print(f"Process {name} created successfully. PID = {pid}")
+
+    # Lecture concept: Process table and Process Control Block information.
+    def show_processes(self):
+        if not self.processes:
+            print("No processes available.")
+            return
+
+        print("\nPROCESS TABLE")
+        print("-" * 75)
+
+        print(
+            f"{'PID':<8}{'NAME':<12}{'STATE':<15}"
+            f"{'ARRIVAL':<12}{'BURST':<10}"
+            f"{'REMAINING':<12}{'PRIORITY':<10}"
+        )
+
+        print("-" * 75)
+
+        for process in self.processes:
+            print(
+                f"{process.pid:<8}"
+                f"{process.name:<12}"
+                f"{process.state:<15}"
+                f"{process.arrival:<12}"
+                f"{process.burst:<10}"
+                f"{process.remaining:<12}"
+                f"{process.priority:<10}"
+            )
+
+        print("-" * 75)
+
+    # Lecture concept: Loading process information from a workload file.
+    def load_processes(self, parts):
+        if len(parts) != 2:
+            raise ValueError("Usage: load <file.csv>")
+
+        filename = parts[1]
+        loaded_processes = []
+
+        with open(filename, "r", newline="") as file:
+            reader = csv.DictReader(file)
+
+            required_columns = {
+                "pid", "name", "arrival", "burst", "priority"
+            }
+
+            if not required_columns.issubset(reader.fieldnames or []):
+                raise ValueError(
+                    "CSV must contain pid,name,arrival,burst,priority."
+                )
+
+            for row in reader:
+                pid = int(row["pid"])
+                name = row["name"]
+                arrival = int(row["arrival"])
+                burst = int(row["burst"])
+                priority = int(row["priority"])
+
+                if pid <= 0 or arrival < 0 or burst <= 0:
+                    raise ValueError("Invalid process values in CSV.")
+
+                process = PCB(
+                    pid, name, arrival, burst, priority
+                )
+
+                loaded_processes.append(process)
+
+        if not loaded_processes:
+            raise ValueError("The CSV file contains no processes.")
+
+        pids = [process.pid for process in loaded_processes]
+
+        if len(pids) != len(set(pids)):
+            raise ValueError("Duplicate process IDs found in CSV.")
+
+        self.processes = loaded_processes
+
+        print(
+            f"{len(self.processes)} processes loaded successfully."
+        )
+
+    # Lecture concept: Process termination and process identification.
+    def kill_process(self, parts):
+        if len(parts) != 2:
+            raise ValueError("Usage: kill <pid>")
+
+        pid = int(parts[1])
+
+        for process in self.processes:
+            if process.pid == pid:
+                self.processes.remove(process)
+                print(f"Process with PID {pid} removed.")
+                return
+
+        print(f"ERR 404: Process with PID {pid} not found.")
+
+    # Lecture concept: CPU scheduling algorithm selection.
+    def run_scheduler(self, parts):
+        if len(parts) < 2:
+            raise ValueError("Usage: sched <algorithm>")
+
+        if not self.processes:
+            print("No processes available. Use spawn or load first.")
+            return
+
+        algorithm = parts[1].lower()
+
+        scheduler = Scheduler(self.processes)
+
+        if algorithm == "fcfs":
+            scheduler.fcfs()
+
+        elif algorithm == "sjf":
+            scheduler.sjf()
+
+        elif algorithm == "srtf":
+            scheduler.srtf()
+
+        elif algorithm == "priority":
+            scheduler.priority()
+
+        elif algorithm == "rr":
+            if len(parts) != 3:
+                raise ValueError("Usage: sched rr <quantum>")
+
+            quantum = int(parts[2])
+            scheduler.round_robin(quantum)
+
+        else:
+            raise ValueError(
+                "Choose fcfs, sjf, srtf, priority, or rr."
+            )
+
+        scheduler.print_report(algorithm.upper())
+
+    # Lecture concept: Returning processes to their initial NEW state.
+    def reset_processes(self):
+        if not self.processes:
+            print("No processes available to reset.")
+            return
+
+        scheduler = Scheduler(self.processes)
+        scheduler.reset_processes()
+
+        print("All processes have been reset.")
