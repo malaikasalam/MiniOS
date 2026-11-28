@@ -1,0 +1,4 @@
+load workloads/sample.csv
+ps
+sched fcfs
+exit

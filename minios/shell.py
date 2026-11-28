@@ -4,20 +4,41 @@ import csv
 from minios.pcb import PCB
 from minios.scheduler import Scheduler
 
-
 class MiniOSShell:
 
     def __init__(self):
         self.processes = []
         self.running = True
 
-    # Lecture concept: Command-line interface and process management.
-    def run(self):
+    # Lecture concept: Command-line interface and batch command execution.
+    def run(self, script_file=None):
         print("\n================================")
         print("       Welcome to MiniOS")
         print("================================")
         print("Type 'help' to see available commands.\n")
 
+        # Execute commands from a script file if provided.
+        if script_file:
+            try:
+                with open(script_file, "r") as file:
+                    for line in file:
+                        command = line.strip()
+
+                        if not command or command.startswith("#"):
+                            continue
+
+                        print(f"minios> {command}")
+                        self.execute(command)
+
+                        if not self.running:
+                            break
+
+            except FileNotFoundError:
+                print(f"ERR 404: Script file '{script_file}' not found.")
+
+            return
+
+        # Normal interactive shell.
         while self.running:
             try:
                 command = input("minios> ").strip()
@@ -31,6 +52,10 @@ class MiniOSShell:
     # Lecture concept: Command interpretation in an operating system shell.
     def execute(self, command):
         parts = command.split()
+
+        if not parts:
+            return
+
         action = parts[0].lower()
 
         try:
@@ -137,12 +162,9 @@ exit                         Close MiniOS
 
         for process in self.processes:
             print(
-                f"{process.pid:<8}"
-                f"{process.name:<12}"
-                f"{process.state:<15}"
-                f"{process.arrival:<12}"
-                f"{process.burst:<10}"
-                f"{process.remaining:<12}"
+                f"{process.pid:<8}{process.name:<12}"
+                f"{process.state:<15}{process.arrival:<12}"
+                f"{process.burst:<10}{process.remaining:<12}"
                 f"{process.priority:<10}"
             )
 
@@ -223,7 +245,6 @@ exit                         Close MiniOS
             return
 
         algorithm = parts[1].lower()
-
         scheduler = Scheduler(self.processes)
 
         if algorithm == "fcfs":
