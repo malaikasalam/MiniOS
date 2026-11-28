@@ -61,6 +61,7 @@ class Scheduler:
                 continue
 
             # Select a process according to the algorithm.
+            # C5: Use earlier arrival and lower PID as tie-breakers.
             if algorithm == "fcfs":
                 selected = min(
                     ready_queue,
@@ -78,6 +79,9 @@ class Scheduler:
                     ready_queue,
                     key=lambda p: (p.priority, p.arrival, p.pid)
                 )
+
+            else:
+                raise ValueError("Unknown scheduling algorithm.")
 
             ready_queue.remove(selected)
 
@@ -163,7 +167,8 @@ class Scheduler:
                 last_process_pid = None
                 continue
 
-            # Select the process with the shortest remaining time.
+            # Select shortest remaining time.
+            # C5: Earlier arrival, then lower PID breaks ties.
             selected = min(
                 available,
                 key=lambda p: (p.remaining, p.arrival, p.pid)
@@ -207,7 +212,7 @@ class Scheduler:
     # --------------------------------------------------
 
     def round_robin(self, quantum):
-        # Lecture concept: Round Robin CPU scheduling.
+        # Lecture concept: Round Robin CPU scheduling and FIFO ready queues.
         if quantum <= 0:
             raise ValueError("Time quantum must be greater than zero.")
 
@@ -218,11 +223,20 @@ class Scheduler:
         total_processes = len(self.processes)
         last_process_pid = None
 
+        # C5: Sort by arrival time, then lower PID.
+        ordered_processes = sorted(
+            self.processes,
+            key=lambda p: (p.arrival, p.pid)
+        )
+
         while completed < total_processes:
 
-            # Add newly arrived processes to the READY queue.
-            for process in self.processes:
-                if process.state == "NEW" and process.arrival <= self.current_time:
+            # Add newly arrived processes in C5 order.
+            for process in ordered_processes:
+                if (
+                    process.state == "NEW"
+                    and process.arrival <= self.current_time
+                ):
                     process.state = "READY"
                     ready_queue.append(process)
 
@@ -235,10 +249,13 @@ class Scheduler:
                 last_process_pid = None
                 continue
 
-            # Select the first process from the queue.
+            # Select the first process from the FIFO queue.
             selected = ready_queue.pop(0)
 
-            if last_process_pid is not None and last_process_pid != selected.pid:
+            if (
+                last_process_pid is not None
+                and last_process_pid != selected.pid
+            ):
                 self.context_switches += 1
 
             selected.state = "RUNNING"
@@ -262,9 +279,12 @@ class Scheduler:
                     selected.pid, start, self.current_time
                 )
 
-                # Add new arrivals to the end of the queue.
-                for process in self.processes:
-                    if process.state == "NEW" and process.arrival <= self.current_time:
+                # Add arrivals before requeuing the current process.
+                for process in ordered_processes:
+                    if (
+                        process.state == "NEW"
+                        and process.arrival <= self.current_time
+                    ):
                         process.state = "READY"
                         ready_queue.append(process)
 
@@ -349,6 +369,10 @@ class Scheduler:
 
     def print_gantt_chart(self):
         # Display each execution segment in a box.
+        if not self.gantt:
+            print("No Gantt chart available.")
+            return
+
         widths = []
 
         for pid, start, end in self.gantt:

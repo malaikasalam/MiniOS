@@ -36,6 +36,9 @@ class MiniOSShell:
             except FileNotFoundError:
                 print(f"ERR 404: Script file '{script_file}' not found.")
 
+            except OSError as error:
+                print(f"ERR 500: Unable to read script file: {error}")
+
             return
 
         # Normal interactive shell.
@@ -48,6 +51,10 @@ class MiniOSShell:
 
             except KeyboardInterrupt:
                 print("\nUse 'exit' to close MiniOS.")
+
+            except EOFError:
+                print("\nMiniOS closed.")
+                self.running = False
 
     # Lecture concept: Command interpretation in an operating system shell.
     def execute(self, command):
@@ -93,6 +100,9 @@ class MiniOSShell:
         except FileNotFoundError:
             print("ERR 404: File not found.")
 
+        except OSError as error:
+            print(f"ERR 500: File operation failed: {error}")
+
         except Exception as error:
             print(f"ERR 500: {error}")
 
@@ -124,6 +134,10 @@ exit                         Close MiniOS
             )
 
         name = parts[1]
+
+        if not name.strip():
+            raise ValueError("Process name cannot be empty.")
+
         arrival = int(parts[2])
         burst = int(parts[3])
         priority = int(parts[4])
@@ -170,7 +184,7 @@ exit                         Close MiniOS
 
         print("-" * 75)
 
-    # Lecture concept: Loading process information from a workload file.
+    # Lecture concept: Loading and validating process workload files.
     def load_processes(self, parts):
         if len(parts) != 2:
             raise ValueError("Usage: load <file.csv>")
@@ -185,20 +199,49 @@ exit                         Close MiniOS
                 "pid", "name", "arrival", "burst", "priority"
             }
 
-            if not required_columns.issubset(reader.fieldnames or []):
+            if not reader.fieldnames or not required_columns.issubset(
+                reader.fieldnames
+            ):
                 raise ValueError(
                     "CSV must contain pid,name,arrival,burst,priority."
                 )
 
-            for row in reader:
-                pid = int(row["pid"])
-                name = row["name"]
-                arrival = int(row["arrival"])
-                burst = int(row["burst"])
-                priority = int(row["priority"])
+            for row_number, row in enumerate(reader, start=2):
+
+                # Reject incomplete or incorrectly structured rows.
+                if (
+                    None in row
+                    or any(
+                        row.get(column) is None
+                        or not row[column].strip()
+                        for column in required_columns
+                    )
+                ):
+                    raise ValueError(
+                        f"Invalid or incomplete CSV row: {row_number}."
+                    )
+
+                try:
+                    pid = int(row["pid"])
+                    name = row["name"].strip()
+                    arrival = int(row["arrival"])
+                    burst = int(row["burst"])
+                    priority = int(row["priority"])
+
+                except (ValueError, TypeError):
+                    raise ValueError(
+                        f"Invalid data in CSV row: {row_number}."
+                    )
 
                 if pid <= 0 or arrival < 0 or burst <= 0:
-                    raise ValueError("Invalid process values in CSV.")
+                    raise ValueError(
+                        f"Invalid process values in CSV row: {row_number}."
+                    )
+
+                if not name:
+                    raise ValueError(
+                        f"Process name missing in CSV row: {row_number}."
+                    )
 
                 process = PCB(
                     pid, name, arrival, burst, priority
@@ -248,15 +291,23 @@ exit                         Close MiniOS
         scheduler = Scheduler(self.processes)
 
         if algorithm == "fcfs":
+            if len(parts) != 2:
+                raise ValueError("Usage: sched fcfs")
             scheduler.fcfs()
 
         elif algorithm == "sjf":
+            if len(parts) != 2:
+                raise ValueError("Usage: sched sjf")
             scheduler.sjf()
 
         elif algorithm == "srtf":
+            if len(parts) != 2:
+                raise ValueError("Usage: sched srtf")
             scheduler.srtf()
 
         elif algorithm == "priority":
+            if len(parts) != 2:
+                raise ValueError("Usage: sched priority")
             scheduler.priority()
 
         elif algorithm == "rr":

@@ -235,9 +235,100 @@ class TestScheduler(unittest.TestCase):
             self.assertEqual(process.state, "TERMINATED")
             self.assertEqual(process.remaining, 0)
 
+    # ---------------- C5 TIE-BREAKING TESTS ----------------
+
+    def test_fcfs_lower_pid_wins_arrival_tie(self):
+        processes = [
+            PCB(2, "P2", 0, 2, 1),
+            PCB(1, "P1", 0, 2, 1)
+        ]
+
+        scheduler = Scheduler(processes)
+        scheduler.fcfs()
+
+        self.assertEqual(
+            scheduler.gantt,
+            [(1, 0, 2), (2, 2, 4)]
+        )
+
+    def test_sjf_lower_pid_wins_burst_tie(self):
+        processes = [
+            PCB(2, "P2", 0, 3, 1),
+            PCB(1, "P1", 0, 3, 1)
+        ]
+
+        scheduler = Scheduler(processes)
+        scheduler.sjf()
+
+        self.assertEqual(
+            scheduler.gantt,
+            [(1, 0, 3), (2, 3, 6)]
+        )
+
+    def test_priority_lower_pid_wins_priority_tie(self):
+        processes = [
+            PCB(2, "P2", 0, 3, 1),
+            PCB(1, "P1", 0, 3, 1)
+        ]
+
+        scheduler = Scheduler(processes)
+        scheduler.priority_scheduling()
+
+        self.assertEqual(
+            scheduler.gantt,
+            [(1, 0, 3), (2, 3, 6)]
+        )
+
+    def test_srtf_lower_pid_wins_remaining_time_tie(self):
+        processes = [
+            PCB(2, "P2", 0, 3, 1),
+            PCB(1, "P1", 0, 3, 1)
+        ]
+
+        scheduler = Scheduler(processes)
+        scheduler.srtf()
+
+        self.assertEqual(
+            scheduler.gantt,
+            [(1, 0, 3), (2, 3, 6)]
+        )
+
+    def test_round_robin_lower_pid_wins_arrival_tie(self):
+        processes = [
+            PCB(2, "P2", 0, 2, 1),
+            PCB(1, "P1", 0, 2, 1)
+        ]
+
+        scheduler = Scheduler(processes)
+        scheduler.round_robin(1)
+
+        expected = [
+            (1, 0, 1),
+            (2, 1, 2),
+            (1, 2, 3),
+            (2, 3, 4)
+        ]
+
+        self.assertEqual(scheduler.gantt, expected)
+
+    def test_round_robin_new_arrivals_before_requeued_process(self):
+        processes = [
+            PCB(1, "P1", 0, 3, 1),
+            PCB(2, "P2", 1, 1, 2)
+        ]
+
+        scheduler = Scheduler(processes)
+        scheduler.round_robin(1)
+
+        expected = [
+            (1, 0, 1),
+            (2, 1, 2),
+            (1, 2, 4)
+        ]
+
+        self.assertEqual(scheduler.gantt, expected)
+
 
 if __name__ == "__main__":
     unittest.main()
-
-
 
