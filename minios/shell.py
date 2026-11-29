@@ -3,6 +3,7 @@ import csv
 
 from minios.pcb import PCB
 from minios.scheduler import Scheduler
+from minios.sync_lab import run_sync
 
 class MiniOSShell:
 
@@ -84,6 +85,9 @@ class MiniOSShell:
             elif action == "sched":
                 self.run_scheduler(parts)
 
+            elif action == "sync":
+                self.run_sync_lab(parts)
+
             elif action == "reset":
                 self.reset_processes()
 
@@ -122,6 +126,11 @@ sched sjf                    Run SJF scheduling
 sched srtf                   Run SRTF scheduling
 sched priority               Run Priority scheduling
 sched rr <quantum>           Run Round Robin scheduling
+sync race [threads]          Race condition, then fixed with a lock
+sync bounded-buffer [threads] [seconds]
+                             Producer-consumer (mutex + 2 semaphores)
+sync philosophers [n] [seconds]
+                             Dining philosophers without deadlock
 reset                        Reset process information
 exit                         Close MiniOS
 """)
@@ -334,3 +343,29 @@ exit                         Close MiniOS
         scheduler.reset_processes()
 
         print("All processes have been reset.")
+
+    # Lecture concept: Process synchronization demos (M2, Chapter 5).
+    def run_sync_lab(self, parts):
+        usage = (
+            "Usage: sync <race|bounded-buffer|philosophers> "
+            "[threads] [seconds]"
+        )
+
+        if len(parts) < 2 or len(parts) > 4:
+            raise ValueError(usage)
+
+        problem = parts[1].lower()
+        threads = None
+        seconds = 2.0
+
+        try:
+            if len(parts) >= 3:
+                threads = int(parts[2])
+
+            if len(parts) == 4:
+                seconds = float(parts[3])
+
+        except ValueError:
+            raise ValueError(usage)
+
+        run_sync(problem, threads, seconds)

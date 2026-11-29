@@ -354,3 +354,33 @@ def run_philosophers(count=5, seconds=DEFAULT_SECONDS,
         "everyone_ate": everyone_ate,
         "deadlocked": deadlocked,
     }
+    # --------------------------------------------------
+# DISPATCHER USED BY THE SHELL
+# --------------------------------------------------
+
+PROBLEMS = {
+    "race": 2,
+    "bounded-buffer": 2,
+    "philosophers": 5,
+}
+
+
+def run_sync(problem, threads=None, seconds=DEFAULT_SECONDS,
+             verbose=True, out=print):
+    # Lecture concept: synchronization problems (Chapter 5).
+    # Select and run one demo by name.
+    if problem not in PROBLEMS:
+        raise ValueError(
+            "Choose race, bounded-buffer or philosophers."
+        )
+
+    if threads is None:
+        threads = PROBLEMS[problem]
+
+    if problem == "race":
+        return run_race(threads, out=out)
+
+    if problem == "bounded-buffer":
+        return run_bounded_buffer(threads, seconds, verbose, out)
+
+    return run_philosophers(threads, seconds, verbose, out)
