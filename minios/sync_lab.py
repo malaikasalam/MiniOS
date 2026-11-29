@@ -5,13 +5,17 @@ Every demo uses REAL operating-system threads (threading.Thread)
 and REAL locks and semaphores, as required by constraint C3.
 """
 
+
+import random
 import sys
 import threading
 import time
+from collections import deque
 
 
+BUFFER_SIZE = 5
 RACE_ITERATIONS = 1_000_000
-
+DEFAULT_SECONDS = 2.0
 
 def check_range(value, low, high, label):
     # Validate a number; the shell turns ValueError into ERR 400.
@@ -109,4 +113,153 @@ def run_race(threads=2, iterations=RACE_ITERATIONS, out=print):
         "unsafe_total": unsafe_total,
         "lost_updates": expected - unsafe_total,
         "safe_total": safe_total,
+    }
+    # --------------------------------------------------
+# LIVE EVENT LOG
+# --------------------------------------------------
+
+class EventLog:
+    # Thread-safe live event log. A lock stops two threads
+    # from printing on the same line at the same time.
+
+    def __init__(self, verbose=True, out=print):
+        self.start = time.perf_counter()
+        self.lock = threading.Lock()
+        self.verbose = verbose
+        self.out = out
+
+    def log(self, message):
+        if not self.verbose:
+            return
+
+        with self.lock:
+            elapsed = time.perf_counter() - self.start
+            self.out(f"[{elapsed:6.3f}s] {message}")
+
+
+# --------------------------------------------------
+# BOUNDED BUFFER (PRODUCER-CONSUMER)
+# --------------------------------------------------
+
+class BoundedBuffer:
+    # Lecture concept: bounded-buffer problem.
+    #   mutex - Lock, protects the buffer itself (mutual exclusion)
+    #   empty - Semaphore(size), counts free slots; producers wait on it
+    #   full  - Semaphore(0), counts filled slots; consumers wait on it
+
+    def __init__(self, size=BUFFER_SIZE):
+        self.size = size
+        self.items = deque()
+        self.mutex = threading.Lock()
+        self.empty = threading.Semaphore(size)
+        self.full = threading.Semaphore(0)
+
+        self.next_item = 1
+        self.produced = 0
+        self.consumed = 0
+        self.max_occupancy = 0
+
+
+def producer(buffer, number, stop, log):
+    # Lecture concept: producer side of producer-consumer.
+    # wait(empty) -> wait(mutex) -> add item -> signal(mutex) -> signal(full)
+    while not stop.is_set():
+        time.sleep(random.uniform(0.01, 0.08))
+
+        # Timeout lets the thread notice the stop event instead of
+        # blocking forever on a full buffer.
+        if not buffer.empty.acquire(timeout=0.05):
+            log.log(f"Producer-{number} waiting: buffer FULL")
+            continue
+
+        with buffer.mutex:
+            item = buffer.next_item
+            buffer.next_item += 1
+            buffer.items.append(item)
+            buffer.produced += 1
+            occupancy = len(buffer.items)
+            buffer.max_occupancy = max(buffer.max_occupancy, occupancy)
+            log.log(f"Producer-{number} produced item {item:<3} "
+                    f"buffer={list(buffer.items)} ({occupancy}/{buffer.size})")
+
+        buffer.full.release()
+
+
+def consumer(buffer, number, stop, log):
+    # Lecture concept: consumer side of producer-consumer.
+    # wait(full) -> wait(mutex) -> remove item -> signal(mutex) -> signal(empty)
+    while not stop.is_set():
+        # Consumers are a little slower, so the buffer fills up and
+        # producers can be seen blocking on the `empty` semaphore.
+        time.sleep(random.uniform(0.03, 0.12))
+
+        if not buffer.full.acquire(timeout=0.05):
+            log.log(f"Consumer-{number} waiting: buffer EMPTY")
+            continue
+
+        with buffer.mutex:
+            item = buffer.items.popleft()
+            buffer.consumed += 1
+            occupancy = len(buffer.items)
+            log.log(f"Consumer-{number} consumed item {item:<3} "
+                    f"buffer={list(buffer.items)} ({occupancy}/{buffer.size})")
+
+        buffer.empty.release()
+
+
+def run_bounded_buffer(threads=2, seconds=DEFAULT_SECONDS,
+                       verbose=True, out=print):
+    # Lecture concept: producer-consumer synchronization with
+    # one mutex and two counting semaphores. `threads` producers
+    # and `threads` consumers share a buffer of size 5.
+    check_range(threads, 1, 10, "Threads for bounded-buffer")
+    check_range(seconds, 0.1, 30, "Seconds")
+
+    out(f"SYNC bounded-buffer: producers={threads} consumers={threads} "
+        f"buffer_size={BUFFER_SIZE} seconds={seconds:g}")
+
+    buffer = BoundedBuffer(BUFFER_SIZE)
+    stop = threading.Event()
+    log = EventLog(verbose, out)
+
+    workers = []
+
+    for number in range(1, threads + 1):
+        workers.append(threading.Thread(
+            target=producer, args=(buffer, number, stop, log), daemon=True
+        ))
+        workers.append(threading.Thread(
+            target=consumer, args=(buffer, number, stop, log), daemon=True
+        ))
+
+    for worker in workers:
+        worker.start()
+
+    time.sleep(seconds)
+    stop.set()
+
+    for worker in workers:
+        worker.join()
+
+    in_buffer = len(buffer.items)
+    consistent = (
+        buffer.produced == buffer.consumed + in_buffer
+        and buffer.max_occupancy <= BUFFER_SIZE
+    )
+
+    out(f"PRODUCED={buffer.produced} CONSUMED={buffer.consumed} "
+        f"IN_BUFFER={in_buffer} MAX_OCCUPANCY={buffer.max_occupancy}")
+
+    if consistent:
+        out("RESULT: OK (produced = consumed + in_buffer, "
+            f"buffer never exceeded {BUFFER_SIZE})")
+    else:
+        out("RESULT: ERROR (buffer state is inconsistent)")
+
+    return {
+        "produced": buffer.produced,
+        "consumed": buffer.consumed,
+        "in_buffer": in_buffer,
+        "max_occupancy": buffer.max_occupancy,
+        "consistent": consistent,
     }
