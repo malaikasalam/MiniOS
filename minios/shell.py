@@ -4,12 +4,14 @@ import csv
 from minios.pcb import PCB
 from minios.scheduler import Scheduler
 from minios.sync_lab import run_sync
+from minios.banker import load_banker_file, run_bankers, request_resources
 
 class MiniOSShell:
 
     def __init__(self):
         self.processes = []
         self.running = True
+        self.banker_state = None
 
     # Lecture concept: Command-line interface and batch command execution.
     def run(self, script_file=None):
@@ -88,6 +90,12 @@ class MiniOSShell:
             elif action == "sync":
                 self.run_sync_lab(parts)
 
+            elif action == "bankers":
+                self.run_bankers_command(parts)
+
+            elif action == "request":
+                self.run_request_command(parts)
+
             elif action == "reset":
                 self.reset_processes()
 
@@ -131,6 +139,8 @@ sync bounded-buffer [threads] [seconds]
                              Producer-consumer (mutex + 2 semaphores)
 sync philosophers [n] [seconds]
                              Dining philosophers without deadlock
+bankers <file>               Bankers algorithm: Need matrix, SAFE or UNSAFE
+request <pid> <r1 r2 ...>    Resource-request algorithm
 reset                        Reset process information
 exit                         Close MiniOS
 """)
@@ -369,3 +379,27 @@ exit                         Close MiniOS
             raise ValueError(usage)
 
         run_sync(problem, threads, seconds)
+
+    # Lecture concept: Deadlock avoidance with the Banker's algorithm (M3).
+    def run_bankers_command(self, parts):
+        if len(parts) != 2:
+            raise ValueError("Usage: bankers <file>")
+
+        self.banker_state = load_banker_file(parts[1])
+        run_bankers(self.banker_state)
+
+    # Lecture concept: Banker's resource-request algorithm (M3).
+    def run_request_command(self, parts):
+        if len(parts) < 3:
+            raise ValueError("Usage: request <pid> <r1 r2 ...>")
+
+        if self.banker_state is None:
+            raise ValueError("Load a state first with: bankers <file>")
+
+        try:
+            pid = int(parts[1].upper().lstrip("P"))
+            request = [int(value) for value in parts[2:]]
+        except ValueError:
+            raise ValueError("Usage: request <pid> <r1 r2 ...>")
+
+        print(request_resources(self.banker_state, pid, request))
