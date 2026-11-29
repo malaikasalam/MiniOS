@@ -263,3 +263,94 @@ def run_bounded_buffer(threads=2, seconds=DEFAULT_SECONDS,
         "max_occupancy": buffer.max_occupancy,
         "consistent": consistent,
     }
+    # --------------------------------------------------
+# DINING PHILOSOPHERS
+# --------------------------------------------------
+
+def philosopher(number, forks, meals, stop, log):
+    # Lecture concept: dining philosophers, deadlock prevention by
+    # resource ordering. Every philosopher picks up the LOWER-numbered
+    # fork first, so a circular wait can never form (one Coffman
+    # condition is broken) and the system cannot deadlock.
+    left = number
+    right = (number + 1) % len(forks)
+    first, second = min(left, right), max(left, right)
+
+    while not stop.is_set():
+        log.log(f"Philosopher {number} is THINKING")
+        time.sleep(random.uniform(0.01, 0.05))
+
+        log.log(f"Philosopher {number} is HUNGRY")
+
+        with forks[first]:
+            log.log(f"Philosopher {number} picked up fork {first}")
+
+            with forks[second]:
+                log.log(f"Philosopher {number} picked up fork {second}")
+
+                meals[number] += 1
+                log.log(f"Philosopher {number} is EATING "
+                        f"(meal {meals[number]})")
+                time.sleep(random.uniform(0.01, 0.05))
+
+        log.log(f"Philosopher {number} put down forks {first} and {second}")
+
+
+def run_philosophers(count=5, seconds=DEFAULT_SECONDS,
+                     verbose=True, out=print):
+    # Lecture concept: dining philosophers with real threads and
+    # one Lock per fork. Runs for `seconds`, then keeps running
+    # until every philosopher has eaten at least once.
+    check_range(count, 2, 20, "Philosophers")
+    check_range(seconds, 0.1, 30, "Seconds")
+
+    out(f"SYNC philosophers: philosophers={count} seconds={seconds:g}")
+
+    forks = [threading.Lock() for _ in range(count)]
+    meals = [0] * count
+    stop = threading.Event()
+    log = EventLog(verbose, out)
+
+    workers = [
+        threading.Thread(
+            target=philosopher,
+            args=(number, forks, meals, stop, log),
+            daemon=True,
+        )
+        for number in range(count)
+    ]
+
+    for worker in workers:
+        worker.start()
+
+    time.sleep(seconds)
+
+    # Make sure everyone has eaten before stopping (safety limit 10 s).
+    deadline = time.perf_counter() + 10
+
+    while min(meals) == 0 and time.perf_counter() < deadline:
+        time.sleep(0.01)
+
+    stop.set()
+
+    # Watchdog: a thread still alive after the timeout is stuck.
+    for worker in workers:
+        worker.join(timeout=5)
+
+    deadlocked = any(worker.is_alive() for worker in workers)
+    everyone_ate = min(meals) >= 1
+
+    out("MEALS: " + " ".join(
+        f"P{number}={meals[number]}" for number in range(count)
+    ))
+
+    if everyone_ate and not deadlocked:
+        out("RESULT: OK (no deadlock, every philosopher ate at least once)")
+    else:
+        out("RESULT: ERROR (deadlock or starvation detected)")
+
+    return {
+        "meals": list(meals),
+        "everyone_ate": everyone_ate,
+        "deadlocked": deadlocked,
+    }
