@@ -155,3 +155,47 @@ def run_bankers(state, out=print):
         out("UNSAFE")
 
     return safe, sequence
+
+
+def request_resources(state, pid, request):
+    # Lecture concept: resource-request algorithm.
+    #   1. If Request > Need, the process asked for more than it declared.
+    #   2. If Request > Available, the process must wait.
+    #   3. Pretend to grant it, then run the safety algorithm.
+    #      Safe   -> keep the change (GRANTED).
+    #      Unsafe -> undo the change (DENIED).
+    if pid < 0 or pid >= state.process_count():
+        raise ValueError(f"PID must be between 0 and {state.process_count() - 1}.")
+
+    if len(request) != state.resource_count():
+        raise ValueError(f"Request needs {state.resource_count()} values.")
+
+    if any(value < 0 for value in request):
+        raise ValueError("Request values cannot be negative.")
+
+    m = state.resource_count()
+
+    if any(request[j] > state.need[pid][j] for j in range(m)):
+        return "DENIED (exceeds need)"
+
+    if any(request[j] > state.available[j] for j in range(m)):
+        return "DENIED (insufficient available)"
+
+    # Pretend to allocate.
+    for j in range(m):
+        state.available[j] -= request[j]
+        state.allocation[pid][j] += request[j]
+        state.need[pid][j] -= request[j]
+
+    safe, _ = is_safe(state)
+
+    if safe:
+        return "GRANTED"
+
+    # Roll back: the new state would be unsafe.
+    for j in range(m):
+        state.available[j] += request[j]
+        state.allocation[pid][j] -= request[j]
+        state.need[pid][j] += request[j]
+
+    return "DENIED (unsafe state)"
