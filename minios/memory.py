@@ -126,3 +126,51 @@ class ContiguousMemory:
 
         self.blocks = merged
         return freed
+
+
+class PagingUnit:
+    # Lecture concept: paging. Logical memory is split into pages
+    # and physical memory into frames of the same size. Each process
+    # has a page table: page number -> frame number.
+
+    def __init__(self):
+        self.page_size = None
+        self.page_tables = {}
+
+    def set_page_size(self, size_bytes):
+        if size_bytes <= 0:
+            raise ValueError("Page size must be greater than zero.")
+
+        self.page_size = size_bytes
+
+    def set_page_table(self, pid, frames):
+        if not frames or any(frame < 0 for frame in frames):
+            raise ValueError("Give one or more non-negative frame numbers.")
+
+        self.page_tables[pid] = list(frames)
+
+    def translate(self, pid, logical):
+        # Lecture concept: address translation.
+        #   page   = logical // page_size
+        #   offset = logical %  page_size
+        #   physical = frame * page_size + offset
+        if self.page_size is None:
+            raise ValueError("Set the page size first: pagesize <bytes>")
+
+        if pid not in self.page_tables:
+            raise ValueError(f"P{pid} has no page table.")
+
+        if logical < 0:
+            raise ValueError("Logical address cannot be negative.")
+
+        page = logical // self.page_size
+        offset = logical % self.page_size
+        table = self.page_tables[pid]
+
+        if page >= len(table):
+            return "INVALID: page beyond page table"
+
+        frame = table[page]
+        physical = frame * self.page_size + offset
+        return (f"PAGE={page} OFFSET={offset} "
+                f"FRAME={frame} PHYSICAL={physical}")
