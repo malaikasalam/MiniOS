@@ -5,6 +5,7 @@ from minios.pcb import PCB
 from minios.scheduler import Scheduler
 from minios.sync_lab import run_sync
 from minios.banker import load_banker_file, run_bankers, request_resources
+from minios.memory import ContiguousMemory, PagingUnit
 
 class MiniOSShell:
 
@@ -12,6 +13,8 @@ class MiniOSShell:
         self.processes = []
         self.running = True
         self.banker_state = None
+        self.memory = None
+        self.paging = PagingUnit()
 
     # Lecture concept: Command-line interface and batch command execution.
     def run(self, script_file=None):
@@ -96,6 +99,12 @@ class MiniOSShell:
             elif action == "request":
                 self.run_request_command(parts)
 
+            elif action in ("mem", "malloc", "free"):
+                self.run_memory_command(action, parts)
+
+            elif action in ("pagesize", "pagetable", "translate"):
+                self.run_paging_command(action, parts)
+
             elif action == "reset":
                 self.reset_processes()
 
@@ -141,6 +150,14 @@ sync philosophers [n] [seconds]
                              Dining philosophers without deadlock
 bankers <file>               Bankers algorithm: Need matrix, SAFE or UNSAFE
 request <pid> <r1 r2 ...>    Resource-request algorithm
+mem init <KB>                Create a memory of the given size
+malloc <pid> <KB> <first|best|worst>
+                             Allocate a contiguous block
+free <pid>                   Release the block of a process
+mem                          Memory map and external fragmentation
+pagesize <bytes>             Set the page size
+pagetable <pid> <f0 f1 ...>  Define the page table of a process
+translate <pid> <logical>    Logical to physical address
 reset                        Reset process information
 exit                         Close MiniOS
 """)
@@ -403,3 +420,72 @@ exit                         Close MiniOS
             raise ValueError("Usage: request <pid> <r1 r2 ...>")
 
         print(request_resources(self.banker_state, pid, request))
+
+    @staticmethod
+    def parse_int(text, label):
+        # Turn "P1" or "1" into 1; raise ValueError for bad input.
+        try:
+            return int(text.upper().lstrip("P"))
+        except ValueError:
+            raise ValueError(f"{label} must be a whole number.")
+
+    # Lecture concept: contiguous memory allocation commands (M4).
+    def run_memory_command(self, action, parts):
+        if action == "mem" and len(parts) == 3 and parts[1] == "init":
+            self.memory = ContiguousMemory(self.parse_int(parts[2], "Size"))
+            print(f"Memory created: {self.memory.size} KB")
+            return
+
+        if self.memory is None:
+            raise ValueError("Create memory first: mem init <KB>")
+
+        if action == "mem" and len(parts) == 1:
+            self.memory.print_map()
+
+        elif action == "malloc" and len(parts) == 4:
+            pid = self.parse_int(parts[1], "PID")
+            size = self.parse_int(parts[2], "Size")
+            strategy = parts[3].lower()
+            block = self.memory.allocate(pid, size, strategy)
+
+            if block is None:
+                _, largest, _ = self.memory.fragmentation()
+                print(f"FAILED: no hole of {size} KB "
+                      f"(largest hole {largest} KB)")
+            else:
+                print(f"ALLOCATED P{pid} {size} KB at "
+                      f"[{block.start}-{block.end()}] ({strategy} fit)")
+
+        elif action == "free" and len(parts) == 2:
+            pid = self.parse_int(parts[1], "PID")
+            size = self.memory.free(pid)
+            print(f"FREED P{pid} ({size} KB)")
+
+        else:
+            raise ValueError(
+                "Usage: mem init <KB> | mem | "
+                "malloc <pid> <KB> <first|best|worst> | free <pid>"
+            )
+
+    # Lecture concept: paging and address translation commands (M4).
+    def run_paging_command(self, action, parts):
+        if action == "pagesize" and len(parts) == 2:
+            self.paging.set_page_size(self.parse_int(parts[1], "Page size"))
+            print(f"Page size set to {self.paging.page_size} bytes")
+
+        elif action == "pagetable" and len(parts) >= 3:
+            pid = self.parse_int(parts[1], "PID")
+            frames = [self.parse_int(f, "Frame") for f in parts[2:]]
+            self.paging.set_page_table(pid, frames)
+            print(f"Page table for P{pid}: {frames}")
+
+        elif action == "translate" and len(parts) == 3:
+            pid = self.parse_int(parts[1], "PID")
+            logical = self.parse_int(parts[2], "Address")
+            print(self.paging.translate(pid, logical))
+
+        else:
+            raise ValueError(
+                "Usage: pagesize <bytes> | pagetable <pid> <f0 f1 ...> "
+                "| translate <pid> <logical>"
+            )
