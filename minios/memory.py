@@ -104,3 +104,25 @@ class ContiguousMemory:
         total, largest, count = self.fragmentation()
         out(f"EXTERNAL_FRAGMENTATION={total} KB "
             f"LARGEST_HOLE={largest} KB HOLES={count}")
+
+    def free(self, pid):
+        # Lecture concept: deallocation and coalescing. The block
+        # becomes a hole, then neighbouring holes are merged into one.
+        block = self.find_block(pid)
+
+        if block is None:
+            raise ValueError(f"P{pid} has no memory allocated.")
+
+        freed = block.size
+        block.owner = None
+        merged = []
+
+        for current in self.blocks:
+            if (merged and merged[-1].owner is None
+                    and current.owner is None):
+                merged[-1].size += current.size
+            else:
+                merged.append(current)
+
+        self.blocks = merged
+        return freed
