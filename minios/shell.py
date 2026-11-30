@@ -6,6 +6,7 @@ from minios.scheduler import Scheduler
 from minios.sync_lab import run_sync
 from minios.banker import load_banker_file, run_bankers, request_resources
 from minios.memory import ContiguousMemory, PagingUnit
+from minios.probe import run_probe, DEFAULT_RUNS
 
 class MiniOSShell:
 
@@ -105,6 +106,9 @@ class MiniOSShell:
             elif action in ("pagesize", "pagetable", "translate"):
                 self.run_paging_command(action, parts)
 
+            elif action == "probe":
+                self.run_probe_command(parts)
+
             elif action == "reset":
                 self.reset_processes()
 
@@ -158,6 +162,7 @@ mem                          Memory map and external fragmentation
 pagesize <bytes>             Set the page size
 pagetable <pid> <f0 f1 ...>  Define the page table of a process
 translate <pid> <logical>    Logical to physical address
+probe [runs]                 Real Linux experiment (default 5 runs)
 reset                        Reset process information
 exit                         Close MiniOS
 """)
@@ -489,3 +494,15 @@ exit                         Close MiniOS
                 "Usage: pagesize <bytes> | pagetable <pid> <f0 f1 ...> "
                 "| translate <pid> <logical>"
             )
+
+
+    # Lecture concept: validating the model on the real kernel (M5).
+    def run_probe_command(self, parts):
+        if len(parts) > 2:
+            raise ValueError("Usage: probe [runs]")
+
+        runs = DEFAULT_RUNS
+        if len(parts) == 2:
+            runs = self.parse_int(parts[1], "Runs")
+
+        run_probe(runs)
