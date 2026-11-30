@@ -1,0 +1,106 @@
+"""
+M4: Memory management (Lectures 12 and 13, Chapter 8).
+
+Part 1: contiguous allocation with first, best and worst fit.
+Part 2: paging and logical-to-physical address translation.
+"""
+
+
+class Block:
+    # One piece of memory: a hole (owner None) or a process block.
+
+    def __init__(self, start, size, owner=None):
+        self.start = start
+        self.size = size
+        self.owner = owner
+
+    def end(self):
+        return self.start + self.size
+
+
+class ContiguousMemory:
+    # Lecture concept: contiguous memory allocation. Memory is a
+    # list of blocks sorted by start address; free blocks are holes.
+
+    STRATEGIES = ("first", "best", "worst")
+
+    def __init__(self, size_kb):
+        if size_kb <= 0:
+            raise ValueError("Memory size must be greater than zero.")
+
+        self.size = size_kb
+        self.blocks = [Block(0, size_kb)]
+
+    def holes(self):
+        return [block for block in self.blocks if block.owner is None]
+
+    def find_block(self, pid):
+        for block in self.blocks:
+            if block.owner == pid:
+                return block
+
+        return None
+
+    def choose_hole(self, size_kb, strategy):
+        # Lecture concept: placement strategies.
+        #   first fit - the first hole that is big enough
+        #   best fit  - the smallest hole that is big enough
+        #   worst fit - the largest hole
+        candidates = [hole for hole in self.holes() if hole.size >= size_kb]
+
+        if not candidates:
+            return None
+
+        if strategy == "first":
+            return min(candidates, key=lambda hole: hole.start)
+
+        if strategy == "best":
+            return min(candidates, key=lambda hole: (hole.size, hole.start))
+
+        return min(candidates, key=lambda hole: (-hole.size, hole.start))
+
+    def allocate(self, pid, size_kb, strategy):
+        # Lecture concept: allocate a contiguous block. The chosen
+        # hole is split into the process block and a smaller hole.
+        if strategy not in self.STRATEGIES:
+            raise ValueError("Strategy must be first, best or worst.")
+
+        if size_kb <= 0:
+            raise ValueError("Size must be greater than zero.")
+
+        if self.find_block(pid) is not None:
+            raise ValueError(f"P{pid} already has memory. Free it first.")
+
+        hole = self.choose_hole(size_kb, strategy)
+
+        if hole is None:
+            return None
+
+        index = self.blocks.index(hole)
+        block = Block(hole.start, size_kb, pid)
+        self.blocks[index] = block
+
+        if hole.size > size_kb:
+            leftover = Block(block.end(), hole.size - size_kb)
+            self.blocks.insert(index + 1, leftover)
+
+        return block
+
+    def fragmentation(self):
+        # Lecture concept: external fragmentation. Free memory is
+        # split into holes; a request can fail even when the total
+        # free memory is enough, because no single hole is big enough.
+        sizes = [hole.size for hole in self.holes()]
+        return sum(sizes), max(sizes, default=0), len(sizes)
+
+    def print_map(self, out=print):
+        # Print every block in address order, then the fragmentation.
+        out(f"MEMORY MAP (total {self.size} KB):")
+
+        for block in self.blocks:
+            name = "FREE" if block.owner is None else f"P{block.owner}"
+            out(f"[{block.start}-{block.end()}] {name} {block.size} KB")
+
+        total, largest, count = self.fragmentation()
+        out(f"EXTERNAL_FRAGMENTATION={total} KB "
+            f"LARGEST_HOLE={largest} KB HOLES={count}")
