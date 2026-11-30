@@ -1,0 +1,617 @@
+$ uname -r
+5.19.0-32-generic
+
+$ ps -eo pid,ni,pri,stat,comm
+    PID  NI PRI STAT COMMAND
+      1   0  19 Ss   systemd
+      2   0  19 S    kthreadd
+      3 -20  39 I<   rcu_gp
+      4 -20  39 I<   rcu_par_gp
+      5 -20  39 I<   slub_flushwq
+      6 -20  39 I<   netns
+      8 -20  39 I<   kworker/0:0H-events_highpri
+     10 -20  39 I<   mm_percpu_wq
+     11   0  19 I    rcu_tasks_kthread
+     12   0  19 I    rcu_tasks_rude_kthread
+     13   0  19 I    rcu_tasks_trace_kthread
+     14   0  19 S    ksoftirqd/0
+     15   0  19 I    rcu_preempt
+     16   - 139 S    migration/0
+     17   -  90 S    idle_inject/0
+     19   0  19 S    cpuhp/0
+     20   0  19 S    cpuhp/1
+     21   -  90 S    idle_inject/1
+     22   - 139 S    migration/1
+     23   0  19 S    ksoftirqd/1
+     25 -20  39 I<   kworker/1:0H-events_highpri
+     26   0  19 S    kdevtmpfs
+     27 -20  39 I<   inet_frag_wq
+     28   0  19 S    kauditd
+     30   0  19 S    khungtaskd
+     32   0  19 S    oom_reaper
+     34 -20  39 I<   writeback
+     35   0  19 S    kcompactd0
+     36   5  14 SN   ksmd
+     37  19   0 SN   khugepaged
+     38 -20  39 I<   kintegrityd
+     39 -20  39 I<   kblockd
+     40 -20  39 I<   blkcg_punt_bio
+     42 -20  39 I<   tpm_dev_wq
+     43 -20  39 I<   ata_sff
+     44 -20  39 I<   md
+     45 -20  39 I<   edac-poller
+     46 -20  39 I<   devfreq_wq
+     47   -  90 S    watchdogd
+     48 -20  39 I<   kworker/1:1H-kblockd
+     49   0  19 S    kswapd0
+     50   0  19 S    ecryptfs-kthread
+     57 -20  39 I<   kthrotld
+     64   -  90 S    irq/24-pciehp
+     65   -  90 S    irq/25-pciehp
+     66   -  90 S    irq/26-pciehp
+     67   -  90 S    irq/27-pciehp
+     68   -  90 S    irq/28-pciehp
+     69   -  90 S    irq/29-pciehp
+     70   -  90 S    irq/30-pciehp
+     71   -  90 S    irq/31-pciehp
+     72   -  90 S    irq/32-pciehp
+     73   -  90 S    irq/33-pciehp
+     74   -  90 S    irq/34-pciehp
+     75   -  90 S    irq/35-pciehp
+     76   -  90 S    irq/36-pciehp
+     77   -  90 S    irq/37-pciehp
+     78   -  90 S    irq/38-pciehp
+     79   -  90 S    irq/39-pciehp
+     80   -  90 S    irq/40-pciehp
+     81   -  90 S    irq/41-pciehp
+     82   -  90 S    irq/42-pciehp
+     83   -  90 S    irq/43-pciehp
+     84   -  90 S    irq/44-pciehp
+     85   -  90 S    irq/45-pciehp
+     86   -  90 S    irq/46-pciehp
+     87   -  90 S    irq/47-pciehp
+     88   -  90 S    irq/48-pciehp
+     89   -  90 S    irq/49-pciehp
+     90   -  90 S    irq/50-pciehp
+     91   -  90 S    irq/51-pciehp
+     92   -  90 S    irq/52-pciehp
+     93   -  90 S    irq/53-pciehp
+     94   -  90 S    irq/54-pciehp
+     95   -  90 S    irq/55-pciehp
+     96 -20  39 I<   acpi_thermal_pm
+     97   0  19 S    xenbus_probe
+     98   0  19 S    scsi_eh_0
+     99 -20  39 I<   scsi_tmf_0
+    100   0  19 S    scsi_eh_1
+    101 -20  39 I<   scsi_tmf_1
+    102 -20  39 I<   vfio-irqfd-clea
+    104 -20  39 I<   mld
+    105 -20  39 I<   kworker/0:1H-kblockd
+    106 -20  39 I<   ipv6_addrconf
+    111 -20  39 I<   kstrp
+    117 -20  39 I<   zswap-shrink
+    118 -20  39 I<   kworker/u257:0-hci0
+    164 -20  39 I<   charger_manager
+    208 -20  39 I<   mpt_poll_0
+    209 -20  39 I<   mpt/0
+    213   0  19 S    scsi_eh_2
+    214 -20  39 I<   scsi_tmf_2
+    215   0  19 S    scsi_eh_3
+    216 -20  39 I<   scsi_tmf_3
+    217   0  19 S    scsi_eh_4
+    218 -20  39 I<   scsi_tmf_4
+    219   0  19 S    scsi_eh_5
+    220 -20  39 I<   scsi_tmf_5
+    221   0  19 S    scsi_eh_6
+    222   0  19 S    scsi_eh_7
+    223 -20  39 I<   scsi_tmf_6
+    224   0  19 S    scsi_eh_8
+    225 -20  39 I<   scsi_tmf_7
+    226 -20  39 I<   scsi_tmf_8
+    227   0  19 S    scsi_eh_9
+    228 -20  39 I<   scsi_tmf_9
+    229   0  19 S    scsi_eh_10
+    230 -20  39 I<   scsi_tmf_10
+    231   0  19 S    scsi_eh_11
+    232 -20  39 I<   scsi_tmf_11
+    233   0  19 S    scsi_eh_12
+    234 -20  39 I<   scsi_tmf_12
+    235   0  19 S    scsi_eh_13
+    236 -20  39 I<   scsi_tmf_13
+    237   0  19 S    scsi_eh_14
+    238 -20  39 I<   scsi_tmf_14
+    239   0  19 S    scsi_eh_15
+    240 -20  39 I<   scsi_tmf_15
+    241   0  19 S    scsi_eh_16
+    242 -20  39 I<   scsi_tmf_16
+    243   0  19 S    scsi_eh_17
+    244 -20  39 I<   scsi_tmf_17
+    245   0  19 S    scsi_eh_18
+    246 -20  39 I<   scsi_tmf_18
+    247   0  19 S    scsi_eh_19
+    248 -20  39 I<   scsi_tmf_19
+    249   0  19 S    scsi_eh_20
+    250 -20  39 I<   scsi_tmf_20
+    251   0  19 S    scsi_eh_21
+    252 -20  39 I<   scsi_tmf_21
+    253   0  19 S    scsi_eh_22
+    254 -20  39 I<   scsi_tmf_22
+    255   0  19 S    scsi_eh_23
+    256 -20  39 I<   scsi_tmf_23
+    257   0  19 S    scsi_eh_24
+    258 -20  39 I<   scsi_tmf_24
+    259   0  19 S    scsi_eh_25
+    260 -20  39 I<   scsi_tmf_25
+    261   0  19 S    scsi_eh_26
+    262 -20  39 I<   scsi_tmf_26
+    263   0  19 S    scsi_eh_27
+    264 -20  39 I<   scsi_tmf_27
+    265   0  19 S    scsi_eh_28
+    266 -20  39 I<   scsi_tmf_28
+    267   0  19 S    scsi_eh_29
+    268 -20  39 I<   scsi_tmf_29
+    269   0  19 S    scsi_eh_30
+    270 -20  39 I<   scsi_tmf_30
+    271   0  19 S    scsi_eh_31
+    272 -20  39 I<   scsi_tmf_31
+    273   0  19 S    scsi_eh_32
+    274 -20  39 I<   scsi_tmf_32
+    329   0  19 S    jbd2/sda3-8
+    330 -20  39 I<   ext4-rsv-conver
+    369  -1  20 S<s  systemd-journal
+    399 -20  39 I<   ipmi-msghandler
+    405   0  19 Ssl  vmware-vmblock-
+    408   -  90 S    irq/16-vmwgfx
+    411   -  90 S    card0-crtc0
+    412   -  90 S    card0-crtc1
+    413   -  90 S    card0-crtc2
+    414   -  90 S    card0-crtc3
+    415   -  90 S    card0-crtc4
+    416   -  90 S    card0-crtc5
+    417   -  90 S    card0-crtc6
+    418   -  90 S    card0-crtc7
+    426   0  19 Ss   systemd-udevd
+    574 -20  39 I<   kworker/u257:1-hci0
+    614 -20  39 I<   cryptd
+    620   0  19 Ss   systemd-oomd
+    621   0  19 Ss   systemd-resolve
+    622   0  19 Ssl  systemd-timesyn
+    669   0  19 Ss   VGAuthService
+    672   0  19 Ssl  vmtoolsd
+    738   0  19 Ssl  accounts-daemon
+    740   0  19 Ss   acpid
+    752   0  19 Ss   avahi-daemon
+    754   0  19 Ss   bluetoothd
+    760   0  19 Ss   cron
+    761   0  19 Ss   dbus-daemon
+    763   0  19 Ssl  NetworkManager
+    779   0  19 Ssl  irqbalance
+    788   0  19 Ss   networkd-dispat
+    791   0  19 Ssl  polkitd
+    794   0  19 Ssl  power-profiles-
+    805   0  19 Ssl  rsyslogd
+    809   0  19 Ssl  snapd
+    813   0  19 Ssl  switcheroo-cont
+    818   0  19 Ss   systemd-logind
+    820   0  19 Ssl  udisksd
+    826   0  19 Ss   wpa_supplicant
+    842   0  19 S    avahi-daemon
+    868   0  19 Ssl  ModemManager
+    872   0  19 Ss   cupsd
+    909   0  19 Ssl  unattended-upgr
+    916   0  19 S    dbus
+    937   0  19 Ssl  gdm3
+   1003   0  19 Ssl  cups-browsed
+   1013   0  19 Ss   kerneloops
+   1016   0  19 Ssl  mysqld
+   1023   0  19 Ss   kerneloops
+   1141   1  18 SNsl rtkit-daemon
+   1353   0  19 Ssl  upowerd
+   1448   0  19 Ssl  packagekitd
+   1612   0  19 Ssl  colord
+   1670   0  19 Sl   gdm-session-wor
+   1685   0  19 Ss   systemd
+   1686   0  19 S    (sd-pam)
+   1692 -11  30 S<sl pipewire
+   1693   0  19 Ssl  pipewire-media-
+   1694 -11  30 S<sl pulseaudio
+   1703   0  19 Sl   gnome-keyring-d
+   1707   0  19 Ss   dbus-daemon
+   1710   0  19 Ssl  gvfsd
+   1718   0  19 Ssl  xdg-document-po
+   1720   0  19 Sl   gvfsd-fuse
+   1724   0  19 Ssl  xdg-permission-
+   1731   0  19 Ss   fusermount3
+   1742   0  19 Ssl+ gdm-wayland-ses
+   1757   0  19 Sl+  gnome-session-b
+   1758   -   0 SNsl tracker-miner-f
+   1813   0  19 Ssl  gnome-session-c
+   1828   0  19 Ssl  gvfs-udisks2-vo
+   1834   0  19 Ssl  gnome-session-b
+   1838   0  19 Ssl  gvfs-gphoto2-vo
+   1847   0  19 Ssl  gvfs-mtp-volume
+   1854   0  19 Ssl  gvfs-goa-volume
+   1860   0  19 Sl   goa-daemon
+   1886   0  19 Sl   goa-identity-se
+   1895   0  19 Ssl  gnome-shell
+   1896   0  19 Sl   at-spi-bus-laun
+   1897   0  19 Ssl  gvfs-afc-volume
+   1916   0  19 S    dbus-daemon
+   1929   0  19 Ssl  snapd-desktop-i
+   1991   0  19 Ssl  xdg-desktop-por
+   1995   0  19 Ssl  xdg-desktop-por
+   2002   0  19 Sl   gnome-shell-cal
+   2008   0  19 Ssl  evolution-sourc
+   2016   0  19 Ssl  evolution-calen
+   2024   0  19 Ssl  dconf-service
+   2029   0  19 Ssl  evolution-addre
+   2043   0  19 Sl   gvfsd-trash
+   2052   0  19 Sl   gjs
+   2054   0  19 Sl   at-spi2-registr
+   2068   0  19 Ss   sh
+   2070   0  19 Sl   ibus-daemon
+   2072   0  19 Ssl  gsd-a11y-settin
+   2077   0  19 Ssl  gsd-color
+   2086   0  19 Ssl  gsd-datetime
+   2092   0  19 Ssl  gsd-housekeepin
+   2095   0  19 Ssl  gsd-keyboard
+   2097   0  19 Ssl  gsd-media-keys
+   2098   0  19 Ssl  gsd-power
+   2100   0  19 Ssl  gsd-print-notif
+   2101   0  19 Sl   evolution-alarm
+   2102   0  19 Ssl  gsd-rfkill
+   2107   0  19 Ssl  gsd-screensaver
+   2111   0  19 Ssl  gsd-sharing
+   2120   0  19 Ssl  gsd-smartcard
+   2122   0  19 Sl   ibus-memconf
+   2124   0  19 Ssl  gsd-sound
+   2125   0  19 Sl   ibus-extension-
+   2135   0  19 Ssl  gsd-wacom
+   2142   0  19 Sl   ibus-portal
+   2147   0  19 Sl   gsd-disk-utilit
+   2166   0  19 Sl   vmtoolsd
+   2193   0  19 Sl   gsd-printer
+   2232   0  19 Ssl  gvfsd-metadata
+   2260   0  19 Sl   ibus-engine-sim
+   2261   0  19 S    Xwayland
+   2269   0  19 Ssl  xdg-desktop-por
+   2286   0  19 Sl   gjs
+   2328   0  19 Ssl  gsd-xsettings
+   2368   0  19 Sl   ibus-x11
+   2444   0  19 Ssl  gnome-terminal-
+   2462   0  19 Ss   bash
+   2484   0  19 Sl   update-notifier
+   5910   0  19 Sl   gvfsd-network
+   5979   0  19 Sl   gvfsd-dnssd
+   6220   0  19 Sl   gjs
+   6257   0  19 I    kworker/0:1-events
+   6404   0  19 I    kworker/1:2-events
+   6409   0  19 I    kworker/u256:2-ext4-rsv-conversion
+   6567   0  19 I    kworker/u256:0-flush-8:0
+   6568   0  19 I    kworker/1:1-events
+   6599   0  19 I    kworker/1:0-events
+   6601   0  19 I    kworker/0:2-events
+   6627   0  19 I    kworker/u256:1-events_unbound
+   6634   0  19 S+   python3
+   6635   0  19 R+   python3
+   6636   5  14 RN+  python3
+   6637  10   9 RN+  python3
+   6638   0  19 R+   python3
+   6639   5  14 RN+  python3
+   6640  10   9 RN+  python3
+   6642   0  19 R+   ps
+
+$ pstree -p
+systemd(1)-+-ModemManager(868)-+-{ModemManager}(893)
+           |                   `-{ModemManager}(899)
+           |-NetworkManager(763)-+-{NetworkManager}(821)
+           |                     `-{NetworkManager}(827)
+           |-VGAuthService(669)
+           |-accounts-daemon(738)-+-{accounts-daemon}(781)
+           |                      `-{accounts-daemon}(793)
+           |-acpid(740)
+           |-avahi-daemon(752)---avahi-daemon(842)
+           |-bluetoothd(754)
+           |-colord(1612)-+-{colord}(1614)
+           |              `-{colord}(1616)
+           |-cron(760)
+           |-cups-browsed(1003)-+-{cups-browsed}(1027)
+           |                    `-{cups-browsed}(1028)
+           |-cupsd(872)---dbus(916)
+           |-dbus-daemon(761)
+           |-gdm3(937)-+-gdm-session-wor(1670)-+-gdm-wayland-ses(1742)-+-gnome-session-b(1757)-+-{gnome-session-b}(1808)
+           |           |                       |                       |                       `-{gnome-session-b}(1809)
+           |           |                       |                       |-{gdm-wayland-ses}(1745)
+           |           |                       |                       `-{gdm-wayland-ses}(1749)
+           |           |                       |-{gdm-session-wor}(1671)
+           |           |                       `-{gdm-session-wor}(1673)
+           |           |-{gdm3}(941)
+           |           `-{gdm3}(943)
+           |-gnome-keyring-d(1703)-+-{gnome-keyring-d}(1704)
+           |                       |-{gnome-keyring-d}(1705)
+           |                       `-{gnome-keyring-d}(1824)
+           |-irqbalance(779)---{irqbalance}(801)
+           |-kerneloops(1013)
+           |-kerneloops(1023)
+           |-mysqld(1016)-+-{mysqld}(1402)
+           |              |-{mysqld}(1403)
+           |              |-{mysqld}(1404)
+           |              |-{mysqld}(1407)
+           |              |-{mysqld}(1408)
+           |              |-{mysqld}(1409)
+           |              |-{mysqld}(1410)
+           |              |-{mysqld}(1411)
+           |              |-{mysqld}(1412)
+           |              |-{mysqld}(1413)
+           |              |-{mysqld}(1417)
+           |              |-{mysqld}(1418)
+           |              |-{mysqld}(1419)
+           |              |-{mysqld}(1420)
+           |              |-{mysqld}(1421)
+           |              |-{mysqld}(1422)
+           |              |-{mysqld}(1427)
+           |              |-{mysqld}(1428)
+           |              |-{mysqld}(1429)
+           |              |-{mysqld}(1437)
+           |              |-{mysqld}(1438)
+           |              |-{mysqld}(1439)
+           |              |-{mysqld}(1440)
+           |              |-{mysqld}(1441)
+           |              |-{mysqld}(1442)
+           |              |-{mysqld}(1443)
+           |              |-{mysqld}(1475)
+           |              |-{mysqld}(1477)
+           |              |-{mysqld}(1480)
+           |              |-{mysqld}(1481)
+           |              |-{mysqld}(1482)
+           |              |-{mysqld}(1483)
+           |              |-{mysqld}(1490)
+           |              |-{mysqld}(1491)
+           |              |-{mysqld}(1494)
+           |              `-{mysqld}(1495)
+           |-networkd-dispat(788)
+           |-packagekitd(1448)-+-{packagekitd}(1452)
+           |                   `-{packagekitd}(1454)
+           |-polkitd(791)-+-{polkitd}(799)
+           |              `-{polkitd}(804)
+           |-power-profiles-(794)-+-{power-profiles-}(819)
+           |                      `-{power-profiles-}(822)
+           |-rsyslogd(805)-+-{rsyslogd}(844)
+           |               |-{rsyslogd}(845)
+           |               `-{rsyslogd}(846)
+           |-rtkit-daemon(1141)-+-{rtkit-daemon}(1144)
+           |                    `-{rtkit-daemon}(1145)
+           |-snapd(809)-+-{snapd}(855)
+           |            |-{snapd}(860)
+           |            |-{snapd}(862)
+           |            |-{snapd}(867)
+           |            |-{snapd}(950)
+           |            |-{snapd}(954)
+           |            |-{snapd}(1006)
+           |            |-{snapd}(1326)
+           |            `-{snapd}(1331)
+           |-switcheroo-cont(813)-+-{switcheroo-cont}(839)
+           |                      `-{switcheroo-cont}(841)
+           |-systemd(1685)-+-(sd-pam)(1686)
+           |               |-at-spi2-registr(2054)-+-{at-spi2-registr}(2055)
+           |               |                       `-{at-spi2-registr}(2056)
+           |               |-dbus-daemon(1707)
+           |               |-dconf-service(2024)-+-{dconf-service}(2028)
+           |               |                     `-{dconf-service}(2030)
+           |               |-evolution-addre(2029)-+-{evolution-addre}(2031)
+           |               |                       |-{evolution-addre}(2032)
+           |               |                       |-{evolution-addre}(2034)
+           |               |                       |-{evolution-addre}(2035)
+           |               |                       `-{evolution-addre}(2037)
+           |               |-evolution-calen(2016)-+-{evolution-calen}(2017)
+           |               |                       |-{evolution-calen}(2018)
+           |               |                       |-{evolution-calen}(2019)
+           |               |                       |-{evolution-calen}(2020)
+           |               |                       |-{evolution-calen}(2021)
+           |               |                       |-{evolution-calen}(2023)
+           |               |                       |-{evolution-calen}(2026)
+           |               |                       `-{evolution-calen}(2027)
+           |               |-evolution-sourc(2008)-+-{evolution-sourc}(2010)
+           |               |                       |-{evolution-sourc}(2011)
+           |               |                       `-{evolution-sourc}(2012)
+           |               |-gjs(2052)-+-{gjs}(2062)
+           |               |           |-{gjs}(2063)
+           |               |           |-{gjs}(2066)
+           |               |           `-{gjs}(2067)
+           |               |-gjs(2286)-+-{gjs}(2292)
+           |               |           |-{gjs}(2293)
+           |               |           |-{gjs}(2295)
+           |               |           `-{gjs}(2296)
+           |               |-gnome-session-b(1834)-+-at-spi-bus-laun(1896)-+-dbus-daemon(1916)
+           |               |                       |                       |-{at-spi-bus-laun}(1910)
+           |               |                       |                       |-{at-spi-bus-laun}(1911)
+           |               |                       |                       `-{at-spi-bus-laun}(1913)
+           |               |                       |-evolution-alarm(2101)-+-{evolution-alarm}(2235)
+           |               |                       |                       |-{evolution-alarm}(2238)
+           |               |                       |                       |-{evolution-alarm}(2239)
+           |               |                       |                       |-{evolution-alarm}(2304)
+           |               |                       |                       `-{evolution-alarm}(2310)
+           |               |                       |-gsd-disk-utilit(2147)-+-{gsd-disk-utilit}(2168)
+           |               |                       |                       `-{gsd-disk-utilit}(2187)
+           |               |                       |-update-notifier(2484)-+-{update-notifier}(2489)
+           |               |                       |                       |-{update-notifier}(2491)
+           |               |                       |                       `-{update-notifier}(2493)
+           |               |                       |-{gnome-session-b}(1839)
+           |               |                       |-{gnome-session-b}(1840)
+           |               |                       `-{gnome-session-b}(1845)
+           |               |-gnome-session-c(1813)---{gnome-session-c}(1816)
+           |               |-gnome-shell(1895)-+-Xwayland(2261)
+           |               |                   |-gjs(6220)-+-{gjs}(6222)
+           |               |                   |           |-{gjs}(6223)
+           |               |                   |           |-{gjs}(6224)
+           |               |                   |           |-{gjs}(6225)
+           |               |                   |           `-{gjs}(6235)
+           |               |                   |-{gnome-shell}(1919)
+           |               |                   |-{gnome-shell}(1921)
+           |               |                   |-{gnome-shell}(1923)
+           |               |                   |-{gnome-shell}(1924)
+           |               |                   |-{gnome-shell}(1926)
+           |               |                   |-{gnome-shell}(1927)
+           |               |                   |-{gnome-shell}(2383)
+           |               |                   |-{gnome-shell}(5842)
+           |               |                   `-{gnome-shell}(6633)
+           |               |-gnome-shell-cal(2002)-+-{gnome-shell-cal}(2003)
+           |               |                       |-{gnome-shell-cal}(2005)
+           |               |                       |-{gnome-shell-cal}(2006)
+           |               |                       |-{gnome-shell-cal}(2007)
+           |               |                       `-{gnome-shell-cal}(2015)
+           |               |-gnome-terminal-(2444)-+-bash(2462)---python3(6634)-+-pstree(6643)
+           |               |                       |                            |-python3(6635)
+           |               |                       |                            |-python3(6636)
+           |               |                       |                            |-python3(6637)
+           |               |                       |                            |-python3(6638)
+           |               |                       |                            |-python3(6639)
+           |               |                       |                            `-python3(6640)
+           |               |                       |-{gnome-terminal-}(2445)
+           |               |                       |-{gnome-terminal-}(2447)
+           |               |                       `-{gnome-terminal-}(2448)
+           |               |-goa-daemon(1860)-+-{goa-daemon}(1877)
+           |               |                  |-{goa-daemon}(1879)
+           |               |                  `-{goa-daemon}(1880)
+           |               |-goa-identity-se(1886)-+-{goa-identity-se}(1905)
+           |               |                       `-{goa-identity-se}(1908)
+           |               |-gsd-a11y-settin(2072)-+-{gsd-a11y-settin}(2078)
+           |               |                       |-{gsd-a11y-settin}(2083)
+           |               |                       `-{gsd-a11y-settin}(2090)
+           |               |-gsd-color(2077)-+-{gsd-color}(2103)
+           |               |                 |-{gsd-color}(2105)
+           |               |                 `-{gsd-color}(2109)
+           |               |-gsd-datetime(2086)-+-{gsd-datetime}(2108)
+           |               |                    |-{gsd-datetime}(2114)
+           |               |                    `-{gsd-datetime}(2170)
+           |               |-gsd-housekeepin(2092)-+-{gsd-housekeepin}(2093)
+           |               |                       |-{gsd-housekeepin}(2096)
+           |               |                       `-{gsd-housekeepin}(2099)
+           |               |-gsd-keyboard(2095)-+-{gsd-keyboard}(2112)
+           |               |                    |-{gsd-keyboard}(2116)
+           |               |                    `-{gsd-keyboard}(2134)
+           |               |-gsd-media-keys(2097)-+-{gsd-media-keys}(2138)
+           |               |                      |-{gsd-media-keys}(2141)
+           |               |                      `-{gsd-media-keys}(2148)
+           |               |-gsd-power(2098)-+-{gsd-power}(2128)
+           |               |                 |-{gsd-power}(2132)
+           |               |                 `-{gsd-power}(2137)
+           |               |-gsd-print-notif(2100)-+-{gsd-print-notif}(2113)
+           |               |                       `-{gsd-print-notif}(2126)
+           |               |-gsd-printer(2193)-+-{gsd-printer}(2203)
+           |               |                   `-{gsd-printer}(2204)
+           |               |-gsd-rfkill(2102)-+-{gsd-rfkill}(2110)
+           |               |                  `-{gsd-rfkill}(2119)
+           |               |-gsd-screensaver(2107)-+-{gsd-screensaver}(2117)
+           |               |                       `-{gsd-screensaver}(2127)
+           |               |-gsd-sharing(2111)-+-{gsd-sharing}(2131)
+           |               |                   |-{gsd-sharing}(2136)
+           |               |                   `-{gsd-sharing}(2144)
+           |               |-gsd-smartcard(2120)-+-{gsd-smartcard}(2133)
+           |               |                     |-{gsd-smartcard}(2145)
+           |               |                     `-{gsd-smartcard}(2174)
+           |               |-gsd-sound(2124)-+-{gsd-sound}(2143)
+           |               |                 |-{gsd-sound}(2150)
+           |               |                 `-{gsd-sound}(2178)
+           |               |-gsd-wacom(2135)-+-{gsd-wacom}(2153)
+           |               |                 |-{gsd-wacom}(2155)
+           |               |                 `-{gsd-wacom}(2157)
+           |               |-gsd-xsettings(2328)-+-{gsd-xsettings}(2341)
+           |               |                     |-{gsd-xsettings}(2342)
+           |               |                     `-{gsd-xsettings}(2343)
+           |               |-gvfs-afc-volume(1897)-+-{gvfs-afc-volume}(1902)
+           |               |                       |-{gvfs-afc-volume}(1903)
+           |               |                       `-{gvfs-afc-volume}(1907)
+           |               |-gvfs-goa-volume(1854)-+-{gvfs-goa-volume}(1857)
+           |               |                       `-{gvfs-goa-volume}(1858)
+           |               |-gvfs-gphoto2-vo(1838)-+-{gvfs-gphoto2-vo}(1841)
+           |               |                       `-{gvfs-gphoto2-vo}(1843)
+           |               |-gvfs-mtp-volume(1847)-+-{gvfs-mtp-volume}(1848)
+           |               |                       `-{gvfs-mtp-volume}(1851)
+           |               |-gvfs-udisks2-vo(1828)-+-{gvfs-udisks2-vo}(1829)
+           |               |                       |-{gvfs-udisks2-vo}(1830)
+           |               |                       `-{gvfs-udisks2-vo}(1836)
+           |               |-gvfsd(1710)-+-gvfsd-dnssd(5979)-+-{gvfsd-dnssd}(5980)
+           |               |             |                   `-{gvfsd-dnssd}(5981)
+           |               |             |-gvfsd-network(5910)-+-{gvfsd-network}(5912)
+           |               |             |                     |-{gvfsd-network}(5913)
+           |               |             |                     `-{gvfsd-network}(5916)
+           |               |             |-gvfsd-trash(2043)-+-{gvfsd-trash}(2044)
+           |               |             |                   `-{gvfsd-trash}(2045)
+           |               |             |-{gvfsd}(1715)
+           |               |             `-{gvfsd}(1716)
+           |               |-gvfsd-fuse(1720)-+-{gvfsd-fuse}(1734)
+           |               |                  |-{gvfsd-fuse}(1735)
+           |               |                  |-{gvfsd-fuse}(1736)
+           |               |                  |-{gvfsd-fuse}(1739)
+           |               |                  `-{gvfsd-fuse}(1744)
+           |               |-gvfsd-metadata(2232)-+-{gvfsd-metadata}(2233)
+           |               |                      `-{gvfsd-metadata}(2234)
+           |               |-ibus-portal(2142)-+-{ibus-portal}(2160)
+           |               |                   `-{ibus-portal}(2165)
+           |               |-ibus-x11(2368)-+-{ibus-x11}(2370)
+           |               |                `-{ibus-x11}(2376)
+           |               |-pipewire(1692)---{pipewire}(1767)
+           |               |-pipewire-media-(1693)---{pipewire-media-}(1746)
+           |               |-pulseaudio(1694)-+-{pulseaudio}(1771)
+           |               |                  |-{pulseaudio}(1863)
+           |               |                  `-{pulseaudio}(1922)
+           |               |-sh(2068)---ibus-daemon(2070)-+-ibus-engine-sim(2260)-+-{ibus-engine-sim}(2265)
+           |               |                              |                       `-{ibus-engine-sim}(2266)
+           |               |                              |-ibus-extension-(2125)-+-{ibus-extension-}(2162)
+           |               |                              |                       |-{ibus-extension-}(2164)
+           |               |                              |                       `-{ibus-extension-}(2182)
+           |               |                              |-ibus-memconf(2122)-+-{ibus-memconf}(2146)
+           |               |                              |                    `-{ibus-memconf}(2151)
+           |               |                              |-{ibus-daemon}(2082)
+           |               |                              `-{ibus-daemon}(2087)
+           |               |-snapd-desktop-i(1929)-+-{snapd-desktop-i}(1988)
+           |               |                       |-{snapd-desktop-i}(1989)
+           |               |                       `-{snapd-desktop-i}(1990)
+           |               |-tracker-miner-f(1758)-+-{tracker-miner-f}(1766)
+           |               |                       |-{tracker-miner-f}(1770)
+           |               |                       |-{tracker-miner-f}(1783)
+           |               |                       |-{tracker-miner-f}(1786)
+           |               |                       `-{tracker-miner-f}(1915)
+           |               |-vmtoolsd(2166)-+-{vmtoolsd}(2381)
+           |               |                |-{vmtoolsd}(2382)
+           |               |                `-{vmtoolsd}(2390)
+           |               |-xdg-desktop-por(1991)-+-{xdg-desktop-por}(1992)
+           |               |                       |-{xdg-desktop-por}(1993)
+           |               |                       |-{xdg-desktop-por}(2268)
+           |               |                       |-{xdg-desktop-por}(2327)
+           |               |                       `-{xdg-desktop-por}(2330)
+           |               |-xdg-desktop-por(1995)-+-{xdg-desktop-por}(1997)
+           |               |                       |-{xdg-desktop-por}(1999)
+           |               |                       `-{xdg-desktop-por}(2000)
+           |               |-xdg-desktop-por(2269)-+-{xdg-desktop-por}(2270)
+           |               |                       |-{xdg-desktop-por}(2272)
+           |               |                       `-{xdg-desktop-por}(2273)
+           |               |-xdg-document-po(1718)-+-fusermount3(1731)
+           |               |                       |-{xdg-document-po}(1722)
+           |               |                       |-{xdg-document-po}(1723)
+           |               |                       |-{xdg-document-po}(1730)
+           |               |                       |-{xdg-document-po}(1737)
+           |               |                       `-{xdg-document-po}(1738)
+           |               `-xdg-permission-(1724)-+-{xdg-permission-}(1726)
+           |                                       `-{xdg-permission-}(1728)
+           |-systemd-journal(369)
+           |-systemd-logind(818)
+           |-systemd-oomd(620)
+           |-systemd-resolve(621)
+           |-systemd-timesyn(622)---{systemd-timesyn}(652)
+           |-systemd-udevd(426)
+           |-udisksd(820)-+-{udisksd}(849)
+           |              |-{udisksd}(854)
+           |              |-{udisksd}(885)
+           |              `-{udisksd}(931)
+           |-unattended-upgr(909)---{unattended-upgr}(1011)
+           |-upowerd(1353)-+-{upowerd}(1369)
+           |               `-{upowerd}(1370)
+           |-vmtoolsd(672)-+-{vmtoolsd}(755)
+           |               |-{vmtoolsd}(756)
+           |               `-{vmtoolsd}(768)
+           |-vmware-vmblock-(405)-+-{vmware-vmblock-}(406)
+           |                      `-{vmware-vmblock-}(407)
+           `-wpa_supplicant(826)
+
