@@ -1,0 +1,28 @@
+# Checkpoint 2 demo: M2 synchronization, M3 deadlock, M4 memory
+sync race
+sync bounded-buffer 2 1
+sync philosophers 5 1
+bankers workloads/bankers.txt
+request 1 1 0 2
+request 4 3 3 0
+request 0 0 2 0
+request 0 8 0 0
+mem init 1000
+malloc 1 100 first
+malloc 2 200 first
+malloc 3 150 first
+malloc 4 150 first
+malloc 5 100 first
+free 2
+free 4
+mem
+malloc 6 120 first
+malloc 7 120 best
+malloc 8 120 worst
+malloc 9 400 first
+mem
+pagesize 4096
+pagetable 1 5 2 7 1
+translate 1 9000
+translate 1 16400
+exit
