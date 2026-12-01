@@ -4,8 +4,12 @@ M6: Benchmark of all CPU scheduling algorithms (CLO 3).
 Part 1: seeded workload generator. Three kinds of workload, each
 with 50 processes: cpu-heavy, interactive and mixed.
 Part 2: run one algorithm on a workload and collect its metrics.
+Part 3: run every algorithm on every workload and seed, and save
+the results in results/bench.csv.
 """
 
+import csv
+import os
 import random
 
 from minios.pcb import PCB
@@ -14,6 +18,13 @@ from minios.scheduler import Scheduler
 WORKLOADS = ("cpu-heavy", "interactive", "mixed")
 NUM_PROCESSES = 50
 ALGORITHMS = ("fcfs", "sjf", "srtf", "priority", "rr")
+QUANTA = (1, 2, 4, 8, 16)
+NUM_SEEDS = 10
+BENCH_CSV = os.path.join("results", "bench.csv")
+CSV_COLUMNS = [
+    "workload", "seed", "algo", "quantum", "avg_wt", "avg_tat",
+    "avg_rt", "cpu_util", "throughput", "switches",
+]
 
 
 def make_burst(kind, rng):
@@ -81,3 +92,37 @@ def run_algorithm(algo, processes, quantum=None):
         "throughput": round(scheduler.calculate_throughput(), 4),
         "switches": scheduler.context_switches,
     }
+
+
+def run_bench(seeds=NUM_SEEDS):
+    # Lecture concept: comparing scheduling algorithms (Chapter 6).
+    # Every workload and seed is run with all five algorithms, and
+    # RR once for each quantum, so we get one row per experiment.
+    rows = []
+
+    for workload in WORKLOADS:
+        for seed in range(1, seeds + 1):
+            processes = make_workload(workload, seed)
+
+            for algo in ALGORITHMS:
+                quanta = QUANTA if algo == "rr" else (None,)
+
+                for quantum in quanta:
+                    row = run_algorithm(algo, processes, quantum)
+                    row["workload"] = workload
+                    row["seed"] = seed
+                    rows.append(row)
+
+    return rows
+
+
+def write_bench_csv(rows, path=BENCH_CSV):
+    # Save one row per experiment with the columns from the brief.
+    folder = os.path.dirname(path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+
+    with open(path, "w", newline="") as file:
+        writer = csv.DictWriter(file, fieldnames=CSV_COLUMNS)
+        writer.writeheader()
+        writer.writerows(rows)
