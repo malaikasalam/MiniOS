@@ -126,3 +126,32 @@ def write_bench_csv(rows, path=BENCH_CSV):
         writer = csv.DictWriter(file, fieldnames=CSV_COLUMNS)
         writer.writeheader()
         writer.writerows(rows)
+
+
+
+def algo_label(row):
+    # "rr q=4" for Round Robin, otherwise just the algorithm name.
+    if row["algo"] == "rr":
+        return f"rr q={row['quantum']}"
+    return row["algo"]
+
+
+def print_bench_summary(rows):
+    # Lecture concept: comparing scheduling criteria across workloads.
+    # Prints the mean waiting time over all seeds for every algorithm
+    # (and every RR quantum) on every workload.
+    print("\nBENCH SUMMARY: mean AVG_WT over all seeds")
+    print(f"{'ALGO':<10}" + "".join(f"{w:>14}" for w in WORKLOADS))
+
+    labels = []
+    for row in rows:
+        if algo_label(row) not in labels:
+            labels.append(algo_label(row))
+
+    for label in labels:
+        line = f"{label:<10}"
+        for workload in WORKLOADS:
+            values = [r["avg_wt"] for r in rows
+                      if r["workload"] == workload and algo_label(r) == label]
+            line += f"{sum(values) / len(values):>14.2f}"
+        print(line)
