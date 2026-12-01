@@ -64,3 +64,34 @@ class TestRunAlgorithm(unittest.TestCase):
     def test_unknown_algorithm(self):
         with self.assertRaises(ValueError):
             run_algorithm("lottery", sample_processes())
+
+
+
+class TestBench(unittest.TestCase):
+
+    def test_one_seed_gives_27_rows(self):
+        # 3 workloads x (4 algorithms + RR with 5 quanta) = 27
+        rows = run_bench(1)
+        self.assertEqual(len(rows), 27)
+        quanta = sorted(r["quantum"] for r in rows if r["algo"] == "rr")
+        self.assertEqual(quanta, [1, 1, 1, 2, 2, 2, 4, 4, 4,
+                                  8, 8, 8, 16, 16, 16])
+
+    def test_csv_has_brief_columns(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "bench.csv")
+            write_bench_csv(run_bench(1), path)
+
+            with open(path) as file:
+                reader = csv.DictReader(file)
+                rows = list(reader)
+
+            self.assertEqual(reader.fieldnames, CSV_COLUMNS)
+            self.assertEqual(len(rows), 27)
+
+    def test_bench_command_bad_arguments(self):
+        for command in ("bench abc", "bench 0", "bench 1 2"):
+            output = StringIO()
+            with redirect_stdout(output):
+                MiniOSShell().execute(command)
+            self.assertIn("ERR 400", output.getvalue())
