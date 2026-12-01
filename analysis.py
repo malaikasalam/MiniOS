@@ -60,6 +60,33 @@ def plot_by_algorithm(data, column, name, filename):
     plt.close(figure)
 
 
+def plot_quantum_sweep(data):
+    # Lecture concept: Round Robin time quantum trade-off. A small
+    # quantum gives many context switches; a large quantum behaves
+    # like FCFS. Top row: waiting time, bottom row: switches.
+    rr = data[data["algo"] == "rr"]
+    means = rr.groupby(["workload", "quantum"])[["avg_wt", "switches"]].mean()
+    figure, axes = plt.subplots(2, 3, figsize=(15, 8))
+
+    for col, workload in enumerate(WORKLOADS):
+        part = means.loc[workload]
+        axes[0][col].plot(part.index, part["avg_wt"], marker="o")
+        axes[0][col].set_ylabel("Average waiting time (time units)")
+        axes[1][col].plot(part.index, part["switches"], marker="o",
+                          color="tab:red")
+        axes[1][col].set_ylabel("Context switches (count)")
+        axes[0][col].set_title(workload)
+        for row in (0, 1):
+            axes[row][col].set_xscale("log", base=2)
+            axes[row][col].set_xticks(QUANTA)
+            axes[row][col].set_xticklabels(QUANTA)
+            axes[row][col].set_xlabel("RR quantum (time units)")
+
+    figure.suptitle("Round Robin: quantum vs waiting time and switches")
+    figure.tight_layout()
+    figure.savefig(os.path.join(PLOT_DIR, "rr_quantum.png"))
+    plt.close(figure)
+
 def main():
     if not os.path.exists(BENCH_CSV):
         print("ERR 404: results/bench.csv not found. "
@@ -70,6 +97,7 @@ def main():
     data = load_results()
     plot_by_algorithm(data, "avg_wt", "Average waiting time",
                       "waiting_time.png")
+    plot_quantum_sweep(data)
     print(f"\nSaved plots in {PLOT_DIR}/")
 
 
