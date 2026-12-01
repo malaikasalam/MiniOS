@@ -7,6 +7,9 @@ from minios.sync_lab import run_sync
 from minios.banker import load_banker_file, run_bankers, request_resources
 from minios.memory import ContiguousMemory, PagingUnit
 from minios.probe import run_probe, DEFAULT_RUNS
+from minios.bench import (
+    run_bench, write_bench_csv, print_bench_summary, NUM_SEEDS, BENCH_CSV
+)
 
 class MiniOSShell:
 
@@ -109,6 +112,9 @@ class MiniOSShell:
             elif action == "probe":
                 self.run_probe_command(parts)
 
+            elif action == "bench":
+                self.run_bench_command(parts)
+
             elif action == "reset":
                 self.reset_processes()
 
@@ -163,6 +169,7 @@ pagesize <bytes>             Set the page size
 pagetable <pid> <f0 f1 ...>  Define the page table of a process
 translate <pid> <logical>    Logical to physical address
 probe [runs]                 Real Linux experiment (default 5 runs)
+bench [seeds]                Benchmark all algorithms (default 10 seeds)
 reset                        Reset process information
 exit                         Close MiniOS
 """)
@@ -506,3 +513,21 @@ exit                         Close MiniOS
             runs = self.parse_int(parts[1], "Runs")
 
         run_probe(runs)
+
+
+    # Lecture concept: benchmarking scheduling algorithms (M6).
+    def run_bench_command(self, parts):
+        if len(parts) > 2:
+            raise ValueError("Usage: bench [seeds]")
+
+        seeds = NUM_SEEDS
+        if len(parts) == 2:
+            seeds = self.parse_int(parts[1], "Seeds")
+
+        if seeds < 1 or seeds > 50:
+            raise ValueError("Seeds must be between 1 and 50.")
+
+        rows = run_bench(seeds)
+        write_bench_csv(rows)
+        print_bench_summary(rows)
+        print(f"\nSaved {BENCH_CSV} ({len(rows)} rows)")
