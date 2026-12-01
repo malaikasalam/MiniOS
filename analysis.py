@@ -87,6 +87,14 @@ def plot_quantum_sweep(data):
     figure.savefig(os.path.join(PLOT_DIR, "rr_quantum.png"))
     plt.close(figure)
 
+def print_recommendation(data):
+    # The policy with the lowest mean waiting time on each workload.
+    means = data.groupby(["workload", "label"])["avg_wt"].mean()
+    print("\nLOWEST MEAN AVG_WT PER WORKLOAD")
+    for workload in WORKLOADS:
+        best = means.loc[workload].idxmin()
+        print(f"{workload:<12}{best:<10}{means.loc[workload, best]:.2f}")
+
 def main():
     if not os.path.exists(BENCH_CSV):
         print("ERR 404: results/bench.csv not found. "
@@ -98,6 +106,9 @@ def main():
     plot_by_algorithm(data, "avg_wt", "Average waiting time",
                       "waiting_time.png")
     plot_quantum_sweep(data)
+    plot_by_algorithm(data, "avg_rt", "Average response time",
+                      "response_time.png")
+    print_recommendation(data)
     print(f"\nSaved plots in {PLOT_DIR}/")
 
 
