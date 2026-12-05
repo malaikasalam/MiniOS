@@ -153,6 +153,7 @@ sched sjf                    Run SJF scheduling
 sched srtf                   Run SRTF scheduling
 sched priority               Run Priority scheduling
 sched rr <quantum>           Run Round Robin scheduling
+sched <algorithm> --visual   Show scheduling Gantt chart
 sync race [threads]          Race condition, then fixed with a lock
 sync bounded-buffer [threads] [seconds]
                              Producer-consumer (mutex + 2 semaphores)
@@ -212,25 +213,39 @@ exit                         Close MiniOS
             return
 
         print("\nPROCESS TABLE")
-        print("-" * 75)
+        print("-" * 105)
 
         print(
             f"{'PID':<8}{'NAME':<12}{'STATE':<15}"
-            f"{'ARRIVAL':<12}{'BURST':<10}"
+            f"{'ARRIVAL':<10}{'BURST':<10}"
             f"{'REMAINING':<12}{'PRIORITY':<10}"
+            f"{'FIRST_RUN':<12}{'FINISH':<10}"
         )
 
-        print("-" * 75)
+        print("-" * 105)
 
         for process in self.processes:
-            print(
-                f"{process.pid:<8}{process.name:<12}"
-                f"{process.state:<15}{process.arrival:<12}"
-                f"{process.burst:<10}{process.remaining:<12}"
-                f"{process.priority:<10}"
+            first_run = (
+                process.first_run_time
+                if process.first_run_time is not None
+                else "-"
             )
 
-        print("-" * 75)
+            finish = (
+                process.finish_time
+                if process.finish_time is not None
+                else "-"
+            )
+
+            print(
+                f"{process.pid:<8}{process.name:<12}"
+                f"{process.state:<15}{process.arrival:<10}"
+                f"{process.burst:<10}{process.remaining:<12}"
+                f"{process.priority:<10}"
+                f"{first_run:<12}{finish:<10}"
+            )
+
+        print("-" * 105)
 
     # Lecture concept: Loading and validating process workload files.
     def load_processes(self, parts):
@@ -240,8 +255,15 @@ exit                         Close MiniOS
         filename = parts[1]
         loaded_processes = []
 
-        with open(filename, "r", newline="") as file:
-            reader = csv.DictReader(file)
+        # Handle UTF-8 BOM and spaces after CSV delimiters.
+        with open(filename, "r", newline="", encoding="utf-8-sig") as file:
+            reader = csv.DictReader(file, skipinitialspace=True)
+
+            # Normalize column names to handle extra spaces and capitalization.
+            if reader.fieldnames:
+                reader.fieldnames = [
+                    name.strip().lower() for name in reader.fieldnames
+                ]
 
             required_columns = {
                 "pid", "name", "arrival", "burst", "priority"
@@ -270,11 +292,11 @@ exit                         Close MiniOS
                     )
 
                 try:
-                    pid = int(row["pid"])
+                    pid = int(row["pid"].strip())
                     name = row["name"].strip()
-                    arrival = int(row["arrival"])
-                    burst = int(row["burst"])
-                    priority = int(row["priority"])
+                    arrival = int(row["arrival"].strip())
+                    burst = int(row["burst"].strip())
+                    priority = int(row["priority"].strip())
 
                 except (ValueError, TypeError):
                     raise ValueError(
@@ -328,12 +350,16 @@ exit                         Close MiniOS
 
     # Lecture concept: CPU scheduling algorithm selection.
     def run_scheduler(self, parts):
+        # Lecture concept: CPU scheduling algorithms and command validation.
+
+        visual = "--visual" in parts
+        parts = [part for part in parts if part != "--visual"]
+
         if len(parts) < 2:
             raise ValueError("Usage: sched <algorithm>")
 
         if not self.processes:
-            print("No processes available. Use spawn or load first.")
-            return
+            raise ValueError("No processes available. Use spawn or load first.")
 
         algorithm = parts[1].lower()
         scheduler = Scheduler(self.processes)
@@ -362,7 +388,14 @@ exit                         Close MiniOS
             if len(parts) != 3:
                 raise ValueError("Usage: sched rr <quantum>")
 
-            quantum = int(parts[2])
+            try:
+                quantum = int(parts[2])
+            except ValueError:
+                raise ValueError("Quantum must be a whole number.")
+
+            if quantum <= 0:
+                raise ValueError("Quantum must be greater than zero.")
+
             scheduler.round_robin(quantum)
 
         else:
@@ -370,7 +403,7 @@ exit                         Close MiniOS
                 "Choose fcfs, sjf, srtf, priority, or rr."
             )
 
-        scheduler.print_report(algorithm.upper())
+        scheduler.print_report(algorithm.upper(), visual)
 
     # Lecture concept: Returning processes to their initial NEW state.
     def reset_processes(self):
