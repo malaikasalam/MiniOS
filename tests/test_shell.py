@@ -132,6 +132,81 @@ class TestMiniOSShell(unittest.TestCase):
             os.remove(filename)
 
 
+    # ---------------- ADDITIONAL C7 AND CSV TESTS ----------------
+
+    def test_exact_c7_scheduler_output(self):
+        self.execute_command("load workloads/sample.csv")
+        output = self.execute_command("sched fcfs")
+
+        self.assertIn(
+            "GANTT: [0-P1-5] [5-P2-8] [8-P3-16] [16-P4-22]",
+            output
+        )
+        self.assertIn("PID CT TAT WT RT", output)
+        self.assertIn("P1 5 5 0 0", output)
+        self.assertIn(
+            "AVG_WT=5.75 AVG_TAT=11.25 AVG_RT=5.75 "
+            "CPU_UTIL=100.00% THROUGHPUT=0.18 SWITCHES=3",
+            output
+        )
+
+    def test_visual_scheduling_flag(self):
+        from unittest.mock import patch
+        from minios.scheduler import Scheduler
+
+        self.execute_command("spawn P1 0 5 2")
+
+        with patch.object(Scheduler, "print_report") as report:
+            self.execute_command("sched fcfs --visual")
+
+        report.assert_called_once_with("FCFS", True)
+
+    def test_empty_scheduler_returns_error(self):
+        output = self.execute_command("sched fcfs")
+        self.assertIn("ERR 400", output)
+        self.assertIn("No processes", output)
+
+    def test_non_numeric_round_robin_quantum(self):
+        self.execute_command("spawn P1 0 5 2")
+        output = self.execute_command("sched rr abc")
+
+        self.assertIn("ERR 400", output)
+        self.assertIn("Quantum must be a whole number", output)
+
+    def test_csv_headers_with_spaces_and_bom(self):
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8-sig",
+            suffix=".csv",
+            delete=False
+        ) as file:
+            file.write(
+                " PID , NAME , ARRIVAL , BURST , PRIORITY \n"
+                " 1 , P1 , 0 , 5 , 2 \n"
+            )
+            filename = file.name
+
+        try:
+            output = self.execute_command("load " + filename)
+
+            self.assertIn("1 processes loaded successfully", output)
+            self.assertEqual(len(self.shell.processes), 1)
+            self.assertEqual(self.shell.processes[0].name, "P1")
+        finally:
+            os.remove(filename)
+
+    def test_process_table_shows_execution_times(self):
+        self.execute_command("spawn P1 0 5 2")
+        self.execute_command("sched fcfs")
+
+        output = self.execute_command("ps")
+
+        self.assertIn("FIRST_RUN", output)
+        self.assertIn("FINISH", output)
+        self.assertIn("0", output)
+        self.assertIn("5", output)
+
+
 if __name__ == "__main__":
     unittest.main()
 
