@@ -1,4 +1,5 @@
 
+
 class Scheduler:
 
     def __init__(self, processes):
@@ -308,6 +309,7 @@ class Scheduler:
     # --------------------------------------------------
 
     def calculate_metrics(self):
+        # Lecture concept: Process scheduling metrics — CT, TAT, WT and RT.
         # Calculate CT, TAT, WT and RT for every process.
         self.metrics = {}
 
@@ -326,6 +328,7 @@ class Scheduler:
             }
 
     def calculate_averages(self):
+        # Lecture concept: Average scheduling metrics for algorithm comparison.
         # Calculate average waiting, turnaround and response times.
         total = len(self.processes)
 
@@ -368,6 +371,7 @@ class Scheduler:
     # --------------------------------------------------
 
     def print_gantt_chart(self):
+        # Lecture concept: Gantt chart representation of CPU scheduling.
         # Display each execution segment in a box.
         if not self.gantt:
             print("No Gantt chart available.")
@@ -419,58 +423,36 @@ class Scheduler:
     # FINAL REPORT
     # --------------------------------------------------
 
-    def print_report(self, algorithm):
-        # Display the scheduling results.
-        print("\n==========", algorithm, "==========")
-
-        # Print the required Gantt chart format.
-        print("\nGANTT:", end=" ")
+    def print_report(self, algorithm, visual=False):
+        # Lecture concept: CPU scheduling criteria and performance metrics.
+        labels = []
 
         for pid, start, end in self.gantt:
-
             if pid is None:
                 label = "IDLE"
             else:
-                label = next(
-                    p.name for p in self.processes if p.pid == pid
-                )
+                label = next(p.name for p in self.processes if p.pid == pid)
 
-            print(f"[{start}-{label}-{end}]", end=" ")
+            labels.append(f"[{start}-{label}-{end}]")
 
-        print("\n")
+        print("GANTT: " + " ".join(labels))
 
-        # Print the visual Gantt chart.
-        print("GANTT VISUAL:")
-        self.print_gantt_chart()
+        # Optional visual Gantt chart.
+        if visual:
+            self.print_gantt_chart()
 
-        print()
-
-        # Print individual process metrics.
-        print(
-            f"{'PID':<8}{'CT':<8}{'TAT':<8}"
-            f"{'WT':<8}{'RT':<8}"
-        )
+        print("PID CT TAT WT RT")
 
         for process in self.processes:
             result = self.metrics[process.pid]
+            print(f"{process.name} {result['CT']} {result['TAT']} "
+                  f"{result['WT']} {result['RT']}")
 
-            print(
-                f"{process.name:<8}"
-                f"{result['CT']:<8}"
-                f"{result['TAT']:<8}"
-                f"{result['WT']:<8}"
-                f"{result['RT']:<8}"
-            )
-
-        # Calculate average and CPU metrics.
         avg_wt, avg_tat, avg_rt = self.calculate_averages()
         cpu_util = self.calculate_cpu_utilization()
         throughput = self.calculate_throughput()
 
-        print(f"\nAVG_WT={avg_wt:.2f}")
-        print(f"AVG_TAT={avg_tat:.2f}")
-        print(f"AVG_RT={avg_rt:.2f}")
-        print(f"CPU_UTIL={cpu_util:.2f}%")
-        print(f"THROUGHPUT={throughput:.2f}")
-        print(f"SWITCHES={self.context_switches}")
-
+        print(f"AVG_WT={avg_wt:.2f} AVG_TAT={avg_tat:.2f} "
+              f"AVG_RT={avg_rt:.2f} CPU_UTIL={cpu_util:.2f}% "
+              f"THROUGHPUT={throughput:.2f} "
+              f"SWITCHES={self.context_switches}")
