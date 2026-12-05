@@ -5,6 +5,7 @@ import random
 from minios.shell import MiniOSShell
 
 def main():
+    # Lecture concept: Program entry point and command-line argument parsing.
     parser = argparse.ArgumentParser(
         description="MiniOS Operating System Simulator"
     )
